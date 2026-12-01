@@ -1,5 +1,6 @@
 # 「샬롯의 거미줄」 책 활동 (assets/activities.js가 읽어요).
 # kind: web(거미줄 마인드맵) · radial(가운데 인물 관계도) · flow(차례·원인과 결과) · sort(벤 다이어그램·나누기)
+# icon: assets/img/activities/<icon>.webp (목록: _data/activity_icons.yml). 없으면 kind로 정해져요.
 # chips[].to: 그 카드가 붙는 칸 id. to가 없으면 책에 없던 '함정' 카드예요.
 title: 샬롯의 거미줄
 activities:
@@ -113,9 +114,9 @@ activities:
 finale:
   intro: 상황 하나를 골라요. 그 자리에서 1분 동안 말할 나만의 문장을 노트에 써요.
   situations:
-    - { emoji: "📚", text: "학교 도서관 도우미가 되었어요. 1학년 동생들에게 이 책을 1분 동안 소개해요." }
-    - { emoji: "🤝", text: "친구가 \"진짜 친구는 어떤 친구야?\" 하고 물어요. 이 책 이야기를 들어 대답해요." }
-    - { emoji: "🗣️", text: "학급 회의 주제가 '말 한마디에도 힘이 있을까?'예요. 거미줄 글자 이야기를 근거로 내 생각을 말해요." }
+    - { icon: sit-library, emoji: "📚", text: "학교 도서관 도우미가 되었어요. 1학년 동생들에게 이 책을 1분 동안 소개해요." }
+    - { icon: sit-friend, emoji: "🤝", text: "친구가 \"진짜 친구는 어떤 친구야?\" 하고 물어요. 이 책 이야기를 들어 대답해요." }
+    - { icon: sit-meeting, emoji: "🗣️", text: "학급 회의 주제가 '말 한마디에도 힘이 있을까?'예요. 거미줄 글자 이야기를 근거로 내 생각을 말해요." }
   frame:
     - 상황에 맞는 첫마디 (누구에게 말하는지 생각해요)
     - 이 책을 한 문장으로 소개해요 (누가, 무엇을 하는 이야기인지)

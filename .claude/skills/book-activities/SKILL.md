@@ -35,6 +35,15 @@ Simon's reading page (/reading/) replaces the written report with per-book activ
 
 Reference file: `_data/activities/syalrotui-geomijul.yml`.
 
+## Icons
+
+Sticker icons drawn with Google Flow live in `assets/img/activities/<name>.webp`; `_data/activity_icons.yml` lists every name
+and what it is for. Give each situation an `icon` (`sit-library`, `sit-friend`, `sit-meeting`, `sit-comfort`, `sit-recommend`,
+`sit-family`, `sit-present`, `sit-letter`, `sit-quote`) and keep `emoji` as a fallback. Activities take their icon from
+`kind` (`chain: true` uses `chain`); set `icon` only to override. When a book needs an icon that is not there, draw it in the
+same Flow project with the same style words (chunky rounded shapes, thick navy #1f2a5c outline, white sticker border,
+yellow/coral/teal/purple, white background, no text), cut it to 256 px with a transparent background, and add it to the list.
+
 ## What stays on the iPad
 
 Board progress is in localStorage (`readcheck:quest:v1`, `acts` and `finale`), recordings in IndexedDB `book-voice`,
