@@ -22,6 +22,7 @@ kid:
   books_dir: _kids/sophia/_books
   young: true
   ahead: 1
+  math: http://192.168.68.72:3141/math/upload?student=sophia
   icon: /assets/blog/art/sophia-icon-180.png
 # Simon's blog pages, hidden card page and Simon-only pictures stay out of Sophia's build.
 exclude:

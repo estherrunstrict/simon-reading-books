@@ -11,7 +11,8 @@ require 'yaml'
 require 'json'
 
 ROOT = File.expand_path('..', __dir__)
-KEEP = { 'syalrotui-geomijul' => 'sv1-243', 'nonriya-nolja' => 'sv3pt5-201' }.freeze
+KEEP = { 'syalrotui-geomijul' => 'sv1-243', 'nonriya-nolja' => 'sv3pt5-201',
+         'robin-hudeuui-moheom' => 'sv2-256', 'polrinesiaeseo-on-ai' => 'sv8-237' }.freeze
 # Korean names (PokeAPI species names, the official Korean names).
 KO = {
   'Spidops' => '트래피더', 'Miraidon' => '미라이돈', 'Gardevoir' => '가디안', 'Great Tusk' => '위대한엄니', 'Koraidon' => '코라이돈',

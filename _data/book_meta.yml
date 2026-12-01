@@ -1249,3 +1249,23 @@ cheongsonyeoneul-wihan-gukburon:
   - 248
   - 20
   cover: "/assets/covers/cheongsonyeoneul-wihan-gukburon.webp"
+robin-hudeuui-moheom:
+  aladin: 6936299
+  aladin_title: 로빈 후드의 모험
+  isbn: '9788949140964'
+  pages: 644
+  size_mm:
+  - 152
+  - 223
+  - 40
+  cover: "/assets/covers/robin-hudeuui-moheom.webp"
+polrinesiaeseo-on-ai:
+  aladin: 199185944
+  aladin_title: 폴리네시아에서 온 아이
+  isbn: '9791189208301'
+  pages: 132
+  size_mm:
+  - 153
+  - 212
+  - 9
+  cover: "/assets/covers/polrinesiaeseo-on-ai.webp"

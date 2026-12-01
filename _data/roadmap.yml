@@ -11,6 +11,8 @@
     - {slug: haenguni-gureuneun-sokdo, title: "행운이 구르는 속도", author: "김성운", publisher: "사계절", power: "교과서 수록 작품. 장면 전환과 인물 마음의 변화"}
     - {slug: matilda, title: "마틸다", author: "로알드 달", publisher: "시공주니어", power: "부당한 어른에 맞서는 근거 있는 꾀, 반전 구조"}
     - {slug: yeoldu-sale-bujaga-doen-kira, title: "열두 살에 부자가 된 키라", author: "보도 섀퍼", publisher: "을파소", power: "목표–계획–결과로 이어지는 경제적 사고"}
+    - {slug: robin-hudeuui-moheom, title: "로빈 후드의 모험", author: "하워드 파일", publisher: "비룡소", power: "법과 정의가 부딪칠 때 누구 편에 설지 근거를 대며 따져요"}
+    - {slug: polrinesiaeseo-on-ai, title: "폴리네시아에서 온 아이", author: "코슈카", publisher: "라임", power: "기후 위기가 한 가족의 삶을 어떻게 바꾸는지 원인과 결과로 읽어요"}
   better:
     - {slug: chojeongri-pyeonji, title: "초정리 편지", author: "배유안", publisher: "창비", power: "한글 창제를 배경으로 한 사건의 원인과 결과"}
     - {slug: maeumui-ondoneun-myeot-doilkkayo, title: "마음의 온도는 몇 도일까요?", author: "정여민", publisher: "주니어김영사", power: "짧은 글에 생각을 담는 방법(교과서 수록)"}
