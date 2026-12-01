@@ -1134,3 +1134,21 @@ cheongsonyeoneul-wihan-gukburon:
   name: Milotic ex
   name_ko: 밀로틱 ex
   set: Surging Sparks
+robin-hudeuui-moheom:
+- tcg_id: sv2-256
+  name: Meowscarada ex
+  name_ko: 마스카나 ex
+  set: Paldea Evolved
+- tcg_id: sv6-211
+  name: Teal Mask Ogerpon ex
+  name_ko: 오거폰 벽록의가면 ex
+  set: Twilight Masquerade
+polrinesiaeseo-on-ai:
+- tcg_id: sv8-237
+  name: Milotic ex
+  name_ko: 밀로틱 ex
+  set: Surging Sparks
+- tcg_id: sv9-182
+  name: Volcanion ex
+  name_ko: 볼케니온 ex
+  set: Journey Together

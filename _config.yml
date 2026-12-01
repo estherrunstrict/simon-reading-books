@@ -30,6 +30,8 @@ kid:
   card_back: https://tcg.pokemon.com/assets/img/global/tcg-card-back-2x.jpg
   cards: 진짜 포켓몬 카드
   young: false
+  # Same address as the blog's Math menu (kids-blog build.mjs MATH_APP); it only opens on the home Wi-Fi.
+  math: http://192.168.68.72:3141/math/upload?student=simon
 collections:
   books:
     output: true
