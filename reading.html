@@ -16,6 +16,7 @@ permalink: /reading/
   "shelf": [{% for b in finished_books %}{"slug": {{ b.slug | jsonify }}, "title": {{ b.title | jsonify }}, "finished": {{ b.finished | date: "%Y-%m-%d" | jsonify }}, "card": {% if b.card %}true{% else %}false{% endif %}}{% unless forloop.last %},{% endunless %}{% endfor %}]
 }</script>
 {% capture catalog %}{% include catalog-json.html %}{% endcapture %}
+<script id="activities-data" type="application/json">{{ site.data.activities | jsonify | replace: "</", "<\/" }}</script>
 <script id="catalog-data" type="application/json">{{ catalog | replace: "</", "<\/" }}</script>
 
 <section class="quest" id="quest" aria-live="polite">
@@ -60,6 +61,11 @@ permalink: /reading/
       <p class="q-sub" data-read-sub></p>
       <div class="xp" aria-hidden="true"><span class="xp-label">퀘스트</span><span class="xp-bar"><i data-xp-fill></i></span><b data-xp-text>0/4</b></div>
       <ol class="mission">
+        <li data-step="act" hidden>
+          <h3>책 속 활동</h3>
+          <p data-acts-note>카드를 톡톡 붙여 책 내용을 정리하고, 정리한 것을 내 목소리로 말해 녹음해요. 녹음은 이 iPad에만 저장돼요.</p>
+          <div class="acts" data-acts></div>
+        </li>
         <li data-step="write">
           {% if site.kid.young %}<h3>종이에 그림 독후감 그리기</h3>
           <p>가장 좋았던 장면을 그리고, 왜 좋았는지 한 줄로 써요. 글씨가 어려우면 보호자가 받아 적어도 돼요.</p>{% else %}<h3>종이에 독후감 쓰기</h3>
@@ -67,8 +73,9 @@ permalink: /reading/
           <div class="row-actions"><button type="button" class="action ghost small" data-mark-written>다 썼어요</button></div>
         </li>
         <li data-step="photo">
-          <h3>독후감 사진 찍기</h3>
-          <p>글씨가 잘 보이게 밝은 곳에서 한 장 찍어요. 사진은 이 iPad에만 저장돼요.</p>
+          <h3 data-photo-title>독후감 사진 찍기</h3>
+          <p data-photo-text>글씨가 잘 보이게 밝은 곳에서 한 장 찍어요. 사진은 이 iPad에만 저장돼요.</p>
+          <div class="finale" data-finale hidden></div>
           <div class="row-actions">
             <label class="action spark small file-btn">사진 찍기<input type="file" accept="image/*" capture="environment" data-photo-input></label>
           </div>

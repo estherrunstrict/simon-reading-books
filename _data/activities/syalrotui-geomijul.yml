@@ -1,0 +1,123 @@
+# 「샬롯의 거미줄」 책 활동 (assets/activities.js가 읽어요).
+# kind: web(거미줄 마인드맵) · radial(가운데 인물 관계도) · flow(차례·원인과 결과) · sort(벤 다이어그램·나누기)
+# chips[].to: 그 카드가 붙는 칸 id. to가 없으면 책에 없던 '함정' 카드예요.
+title: 샬롯의 거미줄
+activities:
+  - id: web
+    kind: web
+    title: 거미줄 마인드맵
+    level: 쉬움
+    skill: 핵심 낱말 찾기
+    when: 다 읽은 직후
+    intro: 샬롯이 거미줄에 짠 네 낱말이에요. 낱말마다 그때 일어난 일을 찾아 붙여요.
+    center: 윌버
+    slots:
+      - { id: some, label: "대단한 돼지" }
+      - { id: terrific, label: "근사한" }
+      - { id: radiant, label: "눈부신" }
+      - { id: humble, label: "겸손한" }
+    chips:
+      - { text: "러비 아저씨가 처음 보고, 소문을 들은 사람들이 몰려와요", to: some }
+      - { text: "거위가 떠올린 낱말이에요. 윌버는 그 말처럼 보이려고 애써요", to: terrific }
+      - { text: "템플턴이 비누 광고에서 오려 온 낱말이에요", to: radiant }
+      - { text: "품평회장에서 템플턴이 가져온 신문 조각의 낱말로, 샬롯이 마지막으로 짠 글자예요", to: humble }
+      - { text: "펀이 밤에 몰래 거미줄에 글자를 써 넣어요" }
+      - { text: "주커먼 아저씨가 페인트로 헛간 문에 글자를 적어요" }
+    record: 내가 샬롯이라면 윌버(또는 내 친구)를 위해 거미줄에 어떤 낱말을 짜 줄까요? 그 낱말과 까닭을 말해 봐요.
+
+  - id: people
+    kind: radial
+    title: 윌버 중심 인물 관계도
+    level: 쉬움
+    skill: 인물과 관계 파악
+    when: 인물이 헷갈릴 때 (중반부)
+    intro: 가운데 윌버와 둘레 인물을 잇는 화살표예요. 화살표 위에 쓸 말을 골라 붙여요.
+    center: 윌버
+    slots:
+      - { id: fern, label: "펀 → 윌버" }
+      - { id: charlotte, label: "샬롯 → 윌버" }
+      - { id: templeton, label: "템플턴 → 윌버" }
+      - { id: zuckerman, label: "주커먼 아저씨 → 윌버" }
+    chips:
+      - { text: "약하게 태어난 윌버의 목숨을 구하고 아기처럼 돌봐 줘요", to: fern }
+      - { text: "지혜와 희생으로 끝까지 지켜 줘요", to: charlotte }
+      - { text: "먹을 것을 받는 조건으로 도와주는 까칠한 조력자예요", to: templeton }
+      - { text: "윌버를 사서 기르고, 거미줄 글자를 보고 품평회에 데려가요", to: zuckerman }
+      - { text: "윌버를 늑대에게서 구해 줘요" }
+    record: 윌버를 도운 인물 가운데 누가 가장 '진짜 친구' 같나요? 그 인물이 윌버를 도운 까닭은 무엇인지도 말해 봐요.
+
+  - id: seasons
+    kind: flow
+    title: 사계절 이야기 흐름도
+    level: 보통
+    skill: 시간 차례대로 줄거리 정리
+    when: 전체 줄거리를 한눈에 볼 때
+    intro: 이야기는 봄에 시작해 다시 봄으로 돌아와요. 계절마다 일어난 일을 붙여요.
+    slots:
+      - { id: spring, label: "🌱 봄" }
+      - { id: summer, label: "☀️ 여름" }
+      - { id: autumn, label: "🍂 가을" }
+      - { id: again, label: "❄️ 겨울 → 다시 봄" }
+    chips:
+      - { text: "펀이 약하게 태어난 윌버를 구해 키워요", to: spring }
+      - { text: "주커먼 농장으로 가고, 죽을 운명이라는 소식을 듣고, 거미줄 기적이 시작돼요", to: summer }
+      - { text: "품평회에서 특별상을 받고, 샬롯은 알주머니를 남기고 떠나요", to: autumn }
+      - { text: "윌버가 알주머니를 지켜 내고, 아기 거미 조이·아라니아·넬리와 새 우정을 시작해요", to: again }
+      - { text: "윌버가 펀의 집으로 돌아가 함께 살아요" }
+    record: 계절마다 윌버의 마음은 어떻게 바뀌었나요? 외로움, 두려움, 고마움, 그리움 같은 낱말을 써서 차례대로 말해 봐요.
+
+  - id: venn
+    kind: sort
+    title: 샬롯과 템플턴 벤 다이어그램
+    level: 보통
+    skill: 비교하고 대조하기
+    when: 인물 성격을 이야기할 때
+    intro: 성격이 정반대인 두 조력자예요. 카드를 알맞은 자리에 넣어요. 가운데는 둘 다 해당하는 것이에요.
+    venn: true
+    slots:
+      - { id: charlotte, label: "샬롯만" }
+      - { id: both, label: "둘 다" }
+      - { id: templeton, label: "템플턴만" }
+    chips:
+      - { text: "남을 먼저 생각해요", to: charlotte }
+      - { text: "지혜로워요", to: charlotte }
+      - { text: "대가를 바라지 않아요", to: charlotte }
+      - { text: "자기 것부터 챙겨요", to: templeton }
+      - { text: "욕심이 많아요", to: templeton }
+      - { text: "먹을 것을 줘야 움직여요", to: templeton }
+      - { text: "윌버를 살리는 데 꼭 필요한 일을 했어요", to: both }
+      - { text: "주커먼 농장 헛간에서 살아요", to: both }
+    record: 템플턴은 그냥 '나쁜 편'일까요? 템플턴이 없었다면 이야기가 어떻게 되었을지 말해 봐요.
+
+  - id: chain
+    kind: flow
+    chain: true
+    title: 문제와 해결 사슬
+    level: 조금 어려움
+    skill: 원인과 결과 추론
+    when: 내 생각을 정리하기 전
+    intro: 윌버의 위기가 어떻게 풀렸는지 차례대로 이어 붙여요.
+    slots:
+      - { id: crisis, label: "위기" }
+      - { id: first, label: "첫 번째 해결" }
+      - { id: second, label: "두 번째 해결" }
+      - { id: result, label: "결과" }
+    chips:
+      - { text: "크리스마스에 햄이 될 운명이에요", to: crisis }
+      - { text: "거미줄 글자로 유명해져요", to: first }
+      - { text: "품평회에서 특별상을 받아요", to: second }
+      - { text: "평생 안전하게 살 수 있게 돼요", to: result }
+      - { text: "윌버가 농장에서 도망쳐 숲에서 살아요" }
+    record: 이 사슬에서 한 칸이 빠졌다면 윌버는 어떻게 되었을까요? 한 칸을 골라 말해 봐요.
+
+finale:
+  intro: 상황 하나를 골라요. 그 자리에서 1분 동안 말할 나만의 문장을 노트에 써요.
+  situations:
+    - { emoji: "📚", text: "학교 도서관 도우미가 되었어요. 1학년 동생들에게 이 책을 1분 동안 소개해요." }
+    - { emoji: "🤝", text: "친구가 \"진짜 친구는 어떤 친구야?\" 하고 물어요. 이 책 이야기를 들어 대답해요." }
+    - { emoji: "🗣️", text: "학급 회의 주제가 '말 한마디에도 힘이 있을까?'예요. 거미줄 글자 이야기를 근거로 내 생각을 말해요." }
+  frame:
+    - 상황에 맞는 첫마디 (누구에게 말하는지 생각해요)
+    - 이 책을 한 문장으로 소개해요 (누가, 무엇을 하는 이야기인지)
+    - 책 속 문장 하나를 그대로 옮겨 적어요 (쪽수도 함께)
+    - 그 문장으로 내가 하고 싶은 말을 한두 문장으로 써요
