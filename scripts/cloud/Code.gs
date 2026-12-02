@@ -39,12 +39,24 @@ function writeJson_(folder, name, obj) {
 }
 
 // 두 기기의 기록을 합쳐요: 다 읽은 책은 책마다 하나(나중 것이 덮어써요), 카드는 더 많이 가진 쪽 수를 써요.
+// 지금 읽는 책(미션)은 더 앞선 기기 것을 써요: 아직 읽는 중인 책 > 이미 책장에 간 책, 그다음 나중에 고른 책, 나중에 바뀐 기록.
+function rank_(s, done) {
+  if (!s) return [-1, '', 0];
+  return [s.pick && !done[s.pick] ? 1 : 0, s.pickedAt || '', s.updatedAt || 0];
+}
+function ahead_(x, y) { for (var i = 0; i < 3; i++) { if (x[i] > y[i]) return true; if (x[i] < y[i]) return false; } return false; }
 function merge_(a, b) {
   a = a || {}; b = b || {};
-  var newer = (b.updatedAt || 0) >= (a.updatedAt || 0) ? b : a, older = newer === b ? a : b;
+  var done = {};
+  (a.history || []).concat(b.history || []).forEach(function (h) { if (h && h.slug && !h.trial) done[h.slug] = 1; });
+  var newer = ahead_(rank_(a, done), rank_(b, done)) ? a : b, older = newer === b ? a : b;
   var out = {};
   Object.keys(older).forEach(function (k) { out[k] = older[k]; });
   Object.keys(newer).forEach(function (k) { out[k] = newer[k]; });
+  // 미션 칸은 앞선 기기 것만 써요(뒤처진 기기의 진행이 섞이지 않게).
+  ['week', 'pick', 'pickBook', 'pickedAt', 'acts', 'finale', 'photo', 'written', 'talked', 'doneAt', 'next', 'updatedAt'].forEach(function (k) {
+    if (newer[k] === undefined) delete out[k]; else out[k] = newer[k];
+  });
   var hist = {}, order = [];
   (a.history || []).concat(b.history || []).forEach(function (h) {
     if (!h || !h.slug || h.trial) return;

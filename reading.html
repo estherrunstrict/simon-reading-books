@@ -130,7 +130,7 @@ permalink: /reading/
   <ol class="dex" data-dex>
     {% for b in finished_books %}
     <li data-slug="{{ b.slug | escape }}"{% if b.card %} class="has-card"{% endif %}><a href="{{ b.url | relative_url }}">
-      {% if b.card %}<span class="slot card-slot">{% include book-card.html book=b total=card_total mini=true %}</span>{% else %}<span class="slot">{% if b.cover %}{% assign cs = b.cover %}{% unless cs contains "://" %}{% assign cs = cs | relative_url %}{% endunless %}<img class="mini-cover" src="{{ cs | escape }}" alt="" loading="lazy">{% endif %}{% if b.buddy_art %}<img class="mini-buddy" src="{{ b.buddy_art | relative_url }}" alt="" loading="lazy">{% endif %}</span>{% endif %}
+      <span class="slot">{% if b.cover %}{% assign cs = b.cover %}{% unless cs contains "://" %}{% assign cs = cs | relative_url %}{% endunless %}<img class="mini-cover" src="{{ cs | escape }}" alt="" loading="lazy">{% endif %}{% if b.card.image_small or b.card.image %}<img class="mini-card" src="{{ b.card.image_small | default: b.card.image | escape }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% elsif b.buddy_art %}<img class="mini-buddy" src="{{ b.buddy_art | relative_url }}" alt="" loading="lazy">{% endif %}</span>
       <span class="no">No.{{ forloop.index }}</span>
       <span class="name">{{ b.title | escape }}</span>
     </a></li>
