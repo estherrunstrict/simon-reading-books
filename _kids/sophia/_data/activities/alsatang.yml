@@ -1,0 +1,120 @@
+# 「알사탕」 책 활동 (소피아, 예비 초1). assets/activities.js가 읽어요. 보호자가 준 안내(2026-12-02)를 그대로 옮겼어요.
+# kind: web(마인드맵) · radial(가운데 인물 관계도) · flow(차례·원인과 결과) · sort(벤 다이어그램)
+# chips[].to: 그 카드가 붙는 칸 id. to가 없으면 책에 없던 '함정' 카드예요.
+title: 알사탕
+activities:
+  - id: candy
+    kind: web
+    title: 마법 알사탕 짝꿍 찾기
+    level: 아주 쉬움
+    skill: 낱말과 장면 잇기
+    when: 다 읽은 직후
+    intro: 동동이가 먹은 신기한 알사탕이에요. 사탕마다 누구의 목소리가 들렸는지 찾아 붙여요.
+    center: 동동이의 알사탕
+    slots:
+      - { id: check, label: "체크무늬 사탕" }
+      - { id: spot, label: "얼룩무늬 사탕" }
+      - { id: rough, label: "까칠한 사탕" }
+      - { id: gum, label: "분홍색 풍선껌" }
+    chips:
+      - { text: "낡은 소파가 리모컨 때문에 아프다고 말해요", to: check }
+      - { text: "늙은 강아지 구슬이가 쉬고 싶다고 말해요", to: spot }
+      - { text: "잔소리만 하던 아빠의 \"사랑해\"라는 속마음이 들려요", to: rough }
+      - { text: "하늘나라에 계신 할머니의 반가운 목소리가 들려요", to: gum }
+      - { text: "동동이가 투명 인간으로 변하는 사탕이에요" }
+      - { text: "구슬치기를 백 번 다 이기게 해 주는 사탕이에요" }
+    record: 이 사탕들 가운데 하나를 먹을 수 있다면 어떤 사탕을 먹고 싶나요? 그 까닭도 함께 말해 봐요.
+
+  - id: heart
+    kind: radial
+    title: 동동이 마음 지도
+    level: 쉬움
+    skill: 누가 어떤 말을 했을까?
+    intro: 동동이에게 속마음을 들려준 가족과 물건이에요. 화살표 위에 알맞은 말을 붙여요.
+    center: 동동이
+    slots:
+      - { id: sofa, label: "소파 → 동동이" }
+      - { id: guseul, label: "구슬이 → 동동이" }
+      - { id: dad, label: "아빠 → 동동이" }
+      - { id: grandma, label: "할머니 → 동동이" }
+    chips:
+      - { text: "옆구리에 낀 리모컨을 빼 달라고 부탁해요", to: sofa }
+      - { text: "나이가 들어 힘들지만 동동이를 좋아해요", to: guseul }
+      - { text: "잔소리를 많이 하지만 속으로는 무척 사랑해요", to: dad }
+      - { text: "하늘나라에서 잘 지낸다며 안부를 전해 줘요", to: grandma }
+      - { text: "동동이에게 구슬치기 시합을 하자고 해요" }
+    record: 동동이가 들은 목소리 가운데 가장 기분이 좋았을 말은 무엇일까요? 왜 그렇게 생각했는지 말해 봐요.
+
+  - id: day
+    kind: flow
+    title: 동동이의 하루 순서 맞추기
+    level: 보통
+    skill: 차례대로 줄거리 정리
+    intro: 이야기가 일어난 순서예요. 처음부터 끝까지 차례대로 카드를 붙여요.
+    slots:
+      - { id: alone, label: "1️⃣ 혼자 놀아요" }
+      - { id: buy, label: "2️⃣ 사탕을 사 와요" }
+      - { id: hear, label: "3️⃣ 속마음을 들어요" }
+      - { id: brave, label: "4️⃣ 용기를 내요" }
+    chips:
+      - { text: "친구들과 놀고 싶지만 말이 안 나와 혼자 구슬치기를 해요", to: alone }
+      - { text: "새 구슬을 사러 문방구에 갔다가 이상한 알사탕을 사 와요", to: buy }
+      - { text: "소파, 구슬이, 아빠, 할머니, 단풍잎의 목소리를 차례로 들어요", to: hear }
+      - { text: "소리 없는 투명 사탕을 물고 친구에게 \"나랑 같이 놀래?\" 하고 말해요", to: brave }
+      - { text: "알사탕을 친구들에게 다 나누어 주고 집으로 돌아가요" }
+    record: 처음 혼자 놀던 동동이의 마음과, 마지막에 친구에게 말을 건 동동이의 마음은 어떻게 달라졌나요? '심심함, 떨림, 용기, 기쁨' 같은 말을 넣어 말해 봐요.
+
+  - id: venn
+    kind: sort
+    title: 구슬이와 아빠 비교하기
+    level: 보통
+    skill: 같은 점과 다른 점 찾기
+    intro: 동동이와 함께 사는 구슬이와 아빠예요. 카드를 알맞은 자리에 넣어요. 가운데는 둘 다 해당하는 것이에요.
+    venn: true
+    slots:
+      - { id: guseul, label: "구슬이만" }
+      - { id: both, label: "둘 다" }
+      - { id: dad, label: "아빠만" }
+    chips:
+      - { text: "나이가 많아 쉬고 싶어요", to: guseul }
+      - { text: "동동이와 늘 함께 놀아 줘요", to: guseul }
+      - { text: "잔소리를 자주 해요", to: dad }
+      - { text: "속으로 \"사랑해\"라고 말해요", to: dad }
+      - { text: "동동이와 한집에 살아요", to: both }
+      - { text: "동동이를 무척 아껴요", to: both }
+    record: 아빠는 왜 "사랑해"라고 바로 말하지 않고 잔소리를 했을까요? 우리 엄마 아빠가 잔소리할 때는 어떤 마음일지 말해 봐요.
+
+  - id: chain
+    kind: flow
+    chain: true
+    title: 동동이는 어떻게 친구가 생겼을까?
+    level: 조금 어려움
+    skill: 이어지는 이야기 찾기
+    intro: 혼자 놀던 동동이가 친구에게 다가갈 수 있었던 까닭을 차례대로 이어 붙여요.
+    slots:
+      - { id: worry, label: "고민" }
+      - { id: first, label: "첫 번째 변화" }
+      - { id: second, label: "두 번째 변화" }
+      - { id: result, label: "결과" }
+    chips:
+      - { text: "친구와 놀고 싶지만 먼저 말을 못 걸어요", to: worry }
+      - { text: "알사탕 덕분에 주변의 따뜻한 속마음을 듣게 돼요", to: first }
+      - { text: "마지막 투명 사탕에서는 아무 소리도 들리지 않아요", to: second }
+      - { text: "동동이가 스스로 용기를 내어 먼저 \"나랑 같이 놀래?\" 하고 말해요", to: result }
+      - { text: "투명 사탕을 먹고 친구의 마음을 몰래 엿들어요" }
+    record: 마지막 투명 사탕에서 왜 아무 소리도 나지 않았을까요? 동동이에게 투명 사탕은 어떤 선물이었을지 말해 봐요.
+
+finale:
+  title: 나만의 한마디 정리
+  seconds: 30
+  hint: 짧게 적고 그림도 좋아요
+  intro: 상황 하나를 골라요. 노트에 짧게 적고(그림도 좋아요!), 30초 동안 목소리로 들려줘요.
+  situations:
+    - { icon: sit-friend, emoji: "🏫", text: "곧 초등학교 1학년이 돼요! 처음 만난 짝꿍에게 동동이처럼 먼저 다가가 인사해 봐요." }
+    - { icon: sit-family, emoji: "🍬", text: "마법 알사탕이 내 손에 딱 한 알 있어요! 우리 집 물건이나 가족 가운데 누구의 속마음을 듣고 싶은지 말해 봐요." }
+    - { icon: sit-recommend, emoji: "📚", text: "동생이나 친구에게 「알사탕」 그림책이 어떤 이야기인지 30초 동안 소개해 봐요." }
+  frame:
+    - "첫인사 한 마디 (예: \"안녕!\", \"엄마 들어 보세요!\")"
+    - 가장 기억에 남는 사탕이나 장면 그려 보기
+    - "책에서 마음에 쏙 든 말 한 마디 따라 쓰기 (예: \"나랑 같이 놀래?\")"
+    - 내가 하고 싶은 말 한 문장 쓰기
