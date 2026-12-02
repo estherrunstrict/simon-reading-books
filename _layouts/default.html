@@ -29,6 +29,7 @@
   <nav class="sb-tabs" aria-label="책 읽기 메뉴">
     <a href="{{ '/reading/' | relative_url }}"{% if page.url == '/reading/' %} aria-current="page"{% endif %}>이번 책</a>
     <a href="{{ '/reading/' | relative_url }}#shelf">내 책장</a>
+    <a href="{{ '/reading/cards/' | relative_url }}"{% if page.url == '/reading/cards/' %} aria-current="page"{% endif %}>내 카드</a>
     <a href="{{ '/reading/add/' | relative_url }}"{% if page.url == '/reading/add/' %} aria-current="page"{% endif %}>책 추가</a>
     <span class="trainer" data-trainer hidden></span>
   </nav>
@@ -39,6 +40,7 @@
   <script src="{{ '/assets/structure.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/card.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/pack.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  <script src="{{ '/assets/cloud.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   {% if page.url == '/reading/' or page.url == '/reading/add/' %}<script src="{{ '/assets/nextbooks.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endif %}
   {% if page.url == '/reading/' %}<script src="{{ '/assets/activities.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endif %}
   {% if page.url == '/reading/' %}<script src="{{ '/assets/quest.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>{% endif %}

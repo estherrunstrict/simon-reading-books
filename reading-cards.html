@@ -1,0 +1,118 @@
+---
+layout: default
+title: 내 카드
+permalink: /reading/cards/
+summary: 책을 다 읽고 팩에서 모은 카드
+---
+{%- comment -%}
+책을 다 읽고 뜯은 팩의 카드를 모두 보여 줘요. 이 기기의 기록(localStorage)에 구글 드라이브에 저장된 기록(assets/cloud.js)을
+더해서, 어느 기기에서 열어도 같은 카드가 보여요. 카드 그림은 공식 주소에서 불러오고, 안 열리면 드라이브에 저장한 사본을 써요.
+{%- endcomment -%}
+<section class="mycards" data-mycards>
+  <h1 class="q-title">내 카드</h1>
+  <p class="q-sub" data-mc-sub>카드를 톡 누르면 크게 볼 수 있어요.</p>
+  <div class="mc-stats" data-mc-stats hidden></div>
+  <div data-mc-list></div>
+  <p class="sc-empty" data-mc-empty hidden>아직 모은 카드가 없어요. 책을 다 읽고 팩을 뜯으면 여기에 모여요.</p>
+</section>
+<script>
+(function () {
+  'use strict';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var local = null;
+  try { local = JSON.parse(localStorage.getItem('readcheck:quest:v1') || 'null'); } catch (e) { local = null; }
+  local = local || {};
+  var binder = {}, history = [], driveCards = {};
+  function add(state) {
+    if (!state) return;
+    var b = state.binder || {};
+    Object.keys(b).forEach(function (k) { if (!binder[k] || (b[k].n || 0) > (binder[k].n || 0)) binder[k] = b[k]; });
+    (state.history || []).forEach(function (h) { if (h && h.slug && !h.trial && !history.some(function (x) { return x.slug === h.slug; })) history.push(h); });
+  }
+  function bigOf(e) {
+    if (e.big) return e.big;
+    var s = e.img || '';
+    return /pokemontcg\.io\/.*\/[^/_]+\.png$/.test(s) ? s.replace(/\.png$/, '_hires.png') : s.replace('/normal/', '/large/');
+  }
+  // When the official picture does not load, use the copy saved in Google Drive.
+  function fallback(root, e) {
+    Array.prototype.forEach.call(root.querySelectorAll('img'), function (img) {
+      if (img.closest('.rc-back')) return;
+      img.addEventListener('error', function once() {
+        img.removeEventListener('error', once);
+        var u = window.Cloud && Cloud.cardUrl(driveCards, e.id, true);
+        if (u) img.src = u;
+      });
+    });
+  }
+  var overlay = null;
+  function closeBig() { if (overlay) { overlay.remove(); overlay = null; document.documentElement.classList.remove('sheet-open'); } }
+  function openBig(e) {
+    closeBig();
+    overlay = document.createElement('div');
+    overlay.className = 'mc-overlay';
+    overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', e.name);
+    var big = Object.assign({}, e, { big: bigOf(e) });
+    var card = BoosterPack.make(big, true);
+    var cap = document.createElement('p'); cap.className = 'mc-cap';
+    cap.innerHTML = '<b>' + esc(e.name) + '</b><span>' + esc(BoosterPack.label(e)) + (e.n > 1 ? ' · ' + e.n + '장' : '') + '</span>' + (e.from ? '<span>「' + esc(e.from) + '」 팩</span>' : '');
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'act-close'; x.setAttribute('aria-label', '닫기'); x.textContent = '✕';
+    overlay.append(x, card, cap);
+    fallback(card, e);
+    card.addEventListener('click', function () { card.classList.toggle('is-down'); });
+    overlay.addEventListener('click', function (ev) { if (ev.target === overlay || ev.target === x) closeBig(); });
+    document.body.append(overlay);
+    document.documentElement.classList.add('sheet-open');
+  }
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeBig(); });
+  function render() {
+    if (!window.BoosterPack) return setTimeout(render, 50);
+    var list = document.querySelector('[data-mc-list]');
+    // Which book's pack each card came from.
+    var from = {};
+    history.forEach(function (h) { (h.pulls || []).forEach(function (p) { from[p.id] = from[p.id] || h.title; }); });
+    var all = Object.keys(binder).map(function (k) { var e = binder[k]; e.from = from[e.id] || ''; return e; });
+    document.querySelector('[data-mc-empty]').hidden = !!all.length;
+    list.textContent = '';
+    if (!all.length) return;
+    all.sort(function (a, b) { return BoosterPack.rank(b) - BoosterPack.rank(a) || a.name.localeCompare(b.name); });
+    var total = all.reduce(function (s, e) { return s + (e.n || 1); }, 0);
+    var hits = all.filter(function (e) { return BoosterPack.isHit(e); }).length;
+    var stats = document.querySelector('[data-mc-stats]');
+    stats.hidden = false;
+    stats.innerHTML = '<span><b>' + total + '</b>장</span><span><b>' + all.length + '</b>종류</span><span><b>' + hits + '</b>반짝 카드</span><span><b>' + history.filter(function (h) { return h.opened && h.card; }).length + '</b>팩</span>';
+    var groups = [['책을 다 읽고 받은 카드', all.filter(function (e) { return e.book; })], ['반짝 카드', all.filter(function (e) { return !e.book && BoosterPack.isHit(e); })], ['모은 카드', all.filter(function (e) { return !e.book && !BoosterPack.isHit(e); })]];
+    groups.forEach(function (g) {
+      if (!g[1].length) return;
+      var sec = document.createElement('section'); sec.className = 'mc-group';
+      sec.innerHTML = '<h2>' + esc(g[0]) + ' <small>' + g[1].length + '</small></h2>';
+      var ol = document.createElement('ol'); ol.className = 'mc-grid';
+      g[1].forEach(function (e) {
+        var li = document.createElement('li');
+        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mc-card';
+        btn.setAttribute('aria-label', e.name + ' 크게 보기');
+        btn.append(BoosterPack.mini(e, e.n));
+        var name = document.createElement('span'); name.className = 'mc-name'; name.textContent = e.name;
+        btn.append(name);
+        fallback(btn, e);
+        btn.addEventListener('click', function () { openBig(e); });
+        li.append(btn); ol.append(li);
+      });
+      sec.append(ol); list.append(sec);
+    });
+  }
+  add(local);
+  render();
+  function withCloud() {
+    if (!window.Cloud) return setTimeout(withCloud, 50);
+    if (!Cloud.on()) return;
+    Cloud.pull().then(function (p) {
+      if (!p) return;
+      driveCards = p.cards || {};
+      add(p.state);
+      render();
+    });
+  }
+  withCloud();
+})();
+</script>
