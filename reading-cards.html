@@ -101,7 +101,21 @@ summary: 책을 다 읽고 팩에서 모은 카드
       sec.append(ol); list.append(sec);
     });
   }
+  // Packs opened before the binder was kept safe: count their cards from the pack history.
+  function fromPulls() {
+    history.forEach(function (h) {
+      if (!h.opened || !h.pulls || h.binned) return;
+      if (h.pulls.every(function (e) { return binder[e.id + (e.rev ? ':r' : '')]; })) return;
+      h.pulls.forEach(function (e) {
+        var k = e.id + (e.rev ? ':r' : '');
+        binder[k] = binder[k] || { id: e.id, name: e.name, code: e.code, rev: !!e.rev, book: !!e.book, label: e.label, img: e.img, big: e.big, game: e.game, n: 0 };
+        binder[k].n++;
+      });
+      h.binned = true;
+    });
+  }
   add(local);
+  fromPulls();
   render();
   function withCloud() {
     if (!window.Cloud) return setTimeout(withCloud, 50);
@@ -110,6 +124,7 @@ summary: 책을 다 읽고 팩에서 모은 카드
       if (!p) return;
       driveCards = p.cards || {};
       add(p.state);
+      fromPulls();
       render();
     });
   }
