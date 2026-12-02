@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
   <link rel="icon" href="{{ site.kid.icon | default: '/assets/favicon.svg' | relative_url }}"{% unless site.kid.icon %} type="image/svg+xml"{% endunless %}>
-  <script>window.KID = {{ site.kid | jsonify }};</script>
+  <script>window.KID = {{ site.kid | jsonify }}; window.BUILD = {{ site.time | date: '%s' }};</script>
   {% unless page.url == '/404.html' %}<script src="{{ '/assets/blog/gate.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>{% endunless %}
 </head>
 <body data-kid="{{ site.kid.key }}" style="--kid:{{ site.kid.theme }};--kid-2:{{ site.kid.theme_2 }};--kid-glow:{{ site.kid.glow }}">
@@ -36,6 +36,21 @@
   <main id="main">{{ content }}</main>
   <footer class="foot"><span>© {{ site.time | date: '%Y' }} {{ site.kid.en }} · <a href="/">Home</a> · 한 주에 한 권, {{ site.kid.name }}의 책</span></footer>
   <script>document.addEventListener('click',function(e){if(!e.target.closest('[data-lock-reading]'))return;try{localStorage.removeItem('blog-key')}catch(x){}location.href='/';});</script>
+  <script>
+  // A home-screen app can keep showing an old copy of the page: when a newer site is out, load it (once per new build).
+  (function () {
+    function check() {
+      fetch('{{ '/assets/build.txt' | relative_url }}?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+        var v = parseInt(t, 10);
+        if (!(v > window.BUILD)) return;
+        try { if (sessionStorage.getItem('build-reload') === String(v)) return; sessionStorage.setItem('build-reload', String(v)); } catch (e) { /* reload anyway */ }
+        location.reload();
+      }).catch(function () { /* offline */ });
+    }
+    check();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+  })();
+  </script>
   <script src="{{ '/assets/readcheck.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/structure.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
   <script src="{{ '/assets/card.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
