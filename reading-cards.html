@@ -55,7 +55,7 @@ summary: 책을 다 읽고 팩에서 모은 카드
     var big = Object.assign({}, e, { big: bigOf(e) });
     var card = BoosterPack.make(big, true);
     var cap = document.createElement('p'); cap.className = 'mc-cap';
-    cap.innerHTML = '<b>' + esc(e.name) + '</b><span>' + esc(BoosterPack.label(e)) + (e.n > 1 ? ' · ' + e.n + '장' : '') + '</span>' + (e.from ? '<span>「' + esc(e.from) + '」 팩</span>' : '');
+    cap.innerHTML = '<b>' + esc(e.name) + '</b><span>' + esc(BoosterPack.label(e)) + (e.n > 1 ? ' · ' + e.n + '장' : '') + '</span>' ;
     var x = document.createElement('button'); x.type = 'button'; x.className = 'act-close'; x.setAttribute('aria-label', '닫기'); x.textContent = '✕';
     overlay.append(x, card, cap);
     fallback(card, e);
