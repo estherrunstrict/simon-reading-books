@@ -1,0 +1,4 @@
+---
+# The build time. Pages compare it with their own (window.BUILD in _layouts/default.html) and reload when a newer site is out.
+---
+{{ site.time | date: '%s' }}
