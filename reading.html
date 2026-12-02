@@ -123,23 +123,24 @@ permalink: /reading/
 
 <section class="shelf-zone" id="shelf" aria-labelledby="shelf-title">
   <div class="shelf-head">
-    <h2 id="shelf-title">나만의 책장 <small>카드 도감</small></h2>
+    <h2 id="shelf-title">나만의 책장</h2>
     <p data-shelf-count></p>
   </div>
   <p class="lock" data-lock hidden>독후감을 넣으면 책장이 열려요</p>
   <ol class="dex" data-dex>
     {% for b in finished_books %}
     <li data-slug="{{ b.slug | escape }}"{% if b.card %} class="has-card"{% endif %}><a href="{{ b.url | relative_url }}">
-      <span class="slot">{% if b.cover %}{% assign cs = b.cover %}{% unless cs contains "://" %}{% assign cs = cs | relative_url %}{% endunless %}<img class="mini-cover" src="{{ cs | escape }}" alt="" loading="lazy">{% endif %}{% if b.card.image_small or b.card.image %}<img class="mini-card" src="{{ b.card.image_small | default: b.card.image | escape }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% elsif b.buddy_art %}<img class="mini-buddy" src="{{ b.buddy_art | relative_url }}" alt="" loading="lazy">{% endif %}</span>
+      <span class="slot">{% if b.cover %}{% assign cs = b.cover %}{% unless cs contains "://" %}{% assign cs = cs | relative_url %}{% endunless %}<img class="mini-cover" src="{{ cs | escape }}" alt="" loading="lazy">{% endif %}{% if site.kid.young and b.buddy_art %}<img class="mini-buddy" src="{{ b.buddy_art | relative_url }}" alt="" loading="lazy">{% endif %}</span>
       <span class="no">No.{{ forloop.index }}</span>
       <span class="name">{{ b.title | escape }}</span>
     </a></li>
     {% endfor %}
   </ol>
-  <div class="binder-zone" data-binder-zone hidden>
+  {%- comment -%} Cards build up on the 내 카드 page (/reading/cards/), not on the shelf. {%- endcomment -%}
+  {% if site.kid.young %}<div class="binder-zone" data-binder-zone hidden>
     <h3>카드 바인더 <small data-binder-count></small></h3>
     <ol class="binder" data-binder></ol>
-  </div>
+  </div>{% else %}<p class="add-link"><a class="action ghost small" href="{{ '/reading/cards/' | relative_url }}">내 카드 보기</a></p>{% endif %}
   {% assign others = site.books | where_exp: "b", "b.status != 'finished'" %}
   {% if others.size > 0 %}
   <div class="other-books">
