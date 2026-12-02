@@ -119,8 +119,7 @@ summary: 책을 다 읽고 팩에서 모은 카드
   render();
   function withCloud() {
     if (!window.Cloud) return setTimeout(withCloud, 50);
-    if (!Cloud.on()) return;
-    Cloud.pull().then(function (p) {
+    (Cloud.on() ? Cloud.pull() : Cloud.status()).then(function (p) {
       if (!p) return;
       driveCards = p.cards || {};
       add(p.state);
