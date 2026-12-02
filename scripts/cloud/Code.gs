@@ -61,7 +61,7 @@ function merge_(a, b) {
   (a.history || []).concat(b.history || []).forEach(function (h) {
     if (!h || !h.slug || h.trial) return;
     if (!hist[h.slug]) { order.push(h.slug); hist[h.slug] = {}; }
-    Object.keys(h).forEach(function (k) { if (h[k] != null) hist[h.slug][k] = h[k]; });
+    Object.keys(h).forEach(function (k) { if (filled_(h[k]) || hist[h.slug][k] === undefined) hist[h.slug][k] = h[k]; });
   });
   out.history = order.map(function (s) { return hist[s]; });
   var binder = {};
@@ -72,9 +72,18 @@ function merge_(a, b) {
   return out;
 }
 
+function filled_(v) { return v != null && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length); }
+
 function handle_(req) {
+  var kid0 = req && KIDS[req.kid] ? req.kid : null;
+  // 읽기 상태(지금 읽는 책, 책장, 활동 답, 모은 카드)는 키 없이도 읽을 수 있어요. 사진과 녹음은 키가 있어야 해요.
+  if (req && req.action === 'status' && kid0) {
+    var st = readJson_(folder_([kid0]), 'state.json', null);
+    if (st) delete st.up;
+    return { ok: true, state: st, cards: readJson_(folder_(['카드']), 'cards.json', {}) };
+  }
   if (!req || req.key !== key_()) return { ok: false, error: 'key' };
-  var kid = KIDS[req.kid] ? req.kid : null;
+  var kid = kid0;
   if (!kid) return { ok: false, error: 'kid' };
   var home = folder_([kid]);
   var index = readJson_(home, 'files.json', {});
