@@ -9,9 +9,12 @@ summary: 책을 다 읽고 팩에서 모은 카드
 더해서, 어느 기기에서 열어도 같은 카드가 보여요. 카드 그림은 공식 주소에서 불러오고, 안 열리면 드라이브에 저장한 사본을 써요.
 {%- endcomment -%}
 <section class="mycards" data-mycards>
+  <div class="mc-intro">
+  <p class="rd-label">책을 다 읽고 모은 카드</p>
   <h1 class="q-title">내 카드</h1>
-  <p class="q-sub" data-mc-sub>카드를 톡 누르면 크게 볼 수 있어요.</p>
+  <p class="q-sub" data-mc-sub>옆으로 밀어서 넘기고, 앞에 선 카드를 누르면 크게 볼 수 있어요.</p>
   <div class="mc-stats" data-mc-stats hidden></div>
+  </div>
   <div data-mc-list></div>
   <p class="sc-empty" data-mc-empty hidden>아직 모은 카드가 없어요. 책을 다 읽고 팩을 뜯으면 여기에 모여요.</p>
 </section>
@@ -66,7 +69,7 @@ summary: 책을 다 읽고 팩에서 모은 카드
   }
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeBig(); });
   function render() {
-    if (!window.BoosterPack) return setTimeout(render, 50);
+    if (!window.BoosterPack || !window.Shelf3D) return setTimeout(render, 50);
     var list = document.querySelector('[data-mc-list]');
     // Which book's pack each card came from.
     var from = {};
@@ -81,24 +84,27 @@ summary: 책을 다 읽고 팩에서 모은 카드
     var stats = document.querySelector('[data-mc-stats]');
     stats.hidden = false;
     stats.innerHTML = '<span><b>' + total + '</b>장</span><span><b>' + all.length + '</b>종류</span><span><b>' + hits + '</b>반짝 카드</span><span><b>' + history.filter(function (h) { return h.opened && h.card; }).length + '</b>팩</span>';
-    var groups = [['책을 다 읽고 받은 카드', all.filter(function (e) { return e.book; })], ['반짝 카드', all.filter(function (e) { return !e.book && BoosterPack.isHit(e); })], ['모은 카드', all.filter(function (e) { return !e.book && !BoosterPack.isHit(e); })]];
+    // One row, best first: the book's own card, then the shiny ones, then the rest.
+    var groups = [['카드 바인더', all]];
     groups.forEach(function (g) {
       if (!g[1].length) return;
-      var sec = document.createElement('section'); sec.className = 'mc-group';
-      sec.innerHTML = '<h2>' + esc(g[0]) + ' <small>' + g[1].length + '</small></h2>';
-      var ol = document.createElement('ol'); ol.className = 'mc-grid';
-      g[1].forEach(function (e) {
-        var li = document.createElement('li');
-        var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mc-card';
-        btn.setAttribute('aria-label', e.name + ' 크게 보기');
-        btn.append(BoosterPack.mini(e, e.n));
-        var name = document.createElement('span'); name.className = 'mc-name'; name.textContent = e.name;
-        btn.append(name);
-        fallback(btn, e);
-        btn.addEventListener('click', function () { openBig(e); });
-        li.append(btn); ol.append(li);
+      var sec = document.createElement('section'); sec.className = 'mc-shelf';
+      sec.innerHTML = '<div class="mc-shelf-head"><p class="rd-label">' + esc(g[0]) + ' <small>' + g[1].length + '</small></p></div>';
+      var holder = document.createElement('div'); sec.append(holder); list.append(sec);
+      // The best card stands in the middle, the next best on either side of it.
+      var mid = [];
+      g[1].forEach(function (e, i) { if (i % 2) mid.push(e); else mid.unshift(e); });
+      var best = mid.indexOf(g[1][0]);
+      var items = mid.map(function (e) {
+        return { id: e.id + (e.rev ? ':r' : ''), e: e, title: e.name, cover: bigOf(e), noref: true, back: BoosterPack.BACK,
+          sub: BoosterPack.label(e) + (e.n > 1 ? ', ' + e.n + '장' : ''), tag: e.n > 1 ? '×' + e.n : '',
+          onError: function (img) { img.addEventListener('error', function once() { img.removeEventListener('error', once); var u = window.Cloud && Cloud.cardUrl(driveCards, e.id, true); if (u) img.src = u; else if (e.img && img.src !== e.img) img.src = e.img; }); } };
       });
-      sec.append(ol); list.append(sec);
+      Shelf3D.mount(holder, items, {
+        kind: 'card', label: g[0], start: best,
+        onOpen: function (it) { openBig(it.e); },
+        actions: function (it) { return [{ text: '크게 보기', primary: true, onClick: function () { openBig(it.e); } }]; }
+      });
     });
   }
   // Packs opened before the binder was kept safe: count their cards from the pack history.
