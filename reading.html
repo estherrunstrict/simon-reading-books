@@ -13,7 +13,7 @@ permalink: /reading/
   "cardTotal": {{ card_total }},
   "weekly": {{ weekly | jsonify | replace: "</", "<\/" }},
   "pools": {{ site.data.card_pools | jsonify | replace: "</", "<\/" }},
-  "shelf": [{% for b in finished_books %}{"slug": {{ b.slug | jsonify }}, "title": {{ b.title | jsonify }}, "finished": {{ b.finished | date: "%Y-%m-%d" | jsonify }}, "card": {% if b.card %}true{% else %}false{% endif %}}{% unless forloop.last %},{% endunless %}{% endfor %}]
+  "shelf": [{% for b in finished_books %}{"slug": {{ b.slug | jsonify }}, "title": {{ b.title | jsonify }}, "author": {{ b.author | jsonify }}, "cover": {{ b.cover | jsonify }}, "size_mm": {{ b.size_mm | default: site.data.book_meta[b.slug].size_mm | jsonify }}, "url": {{ b.url | relative_url | jsonify }}, "buddy_art": {{ b.buddy_art | jsonify }}, "finished": {{ b.finished | date: "%Y-%m-%d" | jsonify }}, "card": {% if b.card %}true{% else %}false{% endif %}}{% unless forloop.last %},{% endunless %}{% endfor %}]
 }</script>
 {% capture catalog %}{% include catalog-json.html %}{% endcapture %}
 <script id="activities-data" type="application/json">{{ site.data.activities | jsonify | replace: "</", "<\/" }}</script>
@@ -127,7 +127,8 @@ permalink: /reading/
     <p data-shelf-count></p>
   </div>
   <p class="lock" data-lock hidden>독후감을 넣으면 책장이 열려요</p>
-  <ol class="dex" data-dex>
+  <div class="shelf3d" data-shelf3d></div>
+  <noscript><ol class="dex">
     {% for b in finished_books %}
     <li data-slug="{{ b.slug | escape }}"{% if b.card %} class="has-card"{% endif %}><a href="{{ b.url | relative_url }}">
       <span class="slot">{% if b.cover %}{% assign cs = b.cover %}{% unless cs contains "://" %}{% assign cs = cs | relative_url %}{% endunless %}<img class="mini-cover" src="{{ cs | escape }}" alt="" loading="lazy">{% endif %}{% if site.kid.young and b.buddy_art %}<img class="mini-buddy" src="{{ b.buddy_art | relative_url }}" alt="" loading="lazy">{% endif %}</span>
@@ -135,7 +136,7 @@ permalink: /reading/
       <span class="name">{{ b.title | escape }}</span>
     </a></li>
     {% endfor %}
-  </ol>
+  </ol></noscript>
   {%- comment -%} Cards build up on the 내 카드 page (/reading/cards/), not on the shelf. {%- endcomment -%}
   {% if site.kid.young %}<div class="binder-zone" data-binder-zone hidden>
     <h3>카드 바인더 <small data-binder-count></small></h3>
