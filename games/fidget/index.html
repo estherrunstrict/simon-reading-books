@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Fidget Toy Playground</title>
+    <script src="/games/lib/tailwind-play-3.4.17.js"></script>
+    <script src="/games/lib/three-r128.min.js"></script>
+    <link href="/games/lib/fonts/fredoka-inter.css" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', sans-serif;
+            background: radial-gradient(circle at 50% 30%, #f8fafc 0%, #e2e8f0 100%);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        #canvas-container {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Tactile 3D-style Pill Buttons */
+        .fidget-btn {
+            position: relative;
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 6px 0 var(--btn-shadow), 0 12px 20px rgba(15, 23, 42, 0.18);
+            border: 2px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .fidget-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+            box-shadow: 0 8px 0 var(--btn-shadow), 0 15px 24px rgba(15, 23, 42, 0.22);
+        }
+
+        .fidget-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--btn-shadow), 0 4px 10px rgba(15, 23, 42, 0.15);
+        }
+
+        .btn-crunchy {
+            background: linear-gradient(180deg, #ff7eb3 0%, #ff4785 100%);
+            --btn-shadow: #be185d;
+        }
+
+        .btn-clicky {
+            background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
+            --btn-shadow: #9a3412;
+        }
+
+        .btn-tangle {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            --btn-shadow: #075985;
+        }
+
+        .btn-clear {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(203, 213, 225, 0.9);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+            transition: all 0.15s ease;
+        }
+
+        .btn-clear:hover {
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .btn-clear:active {
+            transform: translateY(2px);
+        }
+
+        @keyframes floatBadge {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .hint-pill {
+            animation: floatBadge 3.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Top Header & Subtle Controls -->
+    <div class="fixed top-0 left-0 right-0 z-10 pointer-events-none flex flex-wrap items-center justify-between p-4 sm:p-6 gap-2">
+        <div class="pointer-events-auto bg-white/80 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-sm border border-white/80 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-pink-500 via-amber-400 to-sky-400 flex items-center justify-center text-white text-lg shadow-inner">
+                ✨
+            </div>
+            <div>
+                <h1 class="text-slate-800 font-bold text-base sm:text-lg leading-tight tracking-tight">3D Fidget Playground</h1>
+                <p id="status-text" class="text-slate-500 text-xs font-medium" style="font-family: 'Inter', sans-serif;">
+                    Click buttons below to spawn toys • Drag background to orbit
+                </p>
+            </div>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-2">
+            <button id="btn-sound" class="btn-clear px-3.5 py-2 rounded-xl text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer" title="Toggle ASMR Audio">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden sm:inline">ASMR On</span>
+            </button>
+            <button id="btn-clear" class="btn-clear px-3.5 py-2 rounded-xl text-slate-600 hover:text-rose-600 text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+                <span>🗑️</span>
+                <span>Clear All</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Interaction Tip -->
+    <div id="interaction-tip" class="fixed top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-500">
+        <div class="hint-pill bg-slate-900/75 backdrop-blur-md text-white text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-lg whitespace-nowrap" style="font-family: 'Inter', sans-serif;">
+            Click <strong>Crunchy</strong> to shatter wax • Tap <strong>Clicky</strong> toys to click • Drag <strong>Tangle</strong> • Press buttons again to swap styles!
+        </div>
+    </div>
+
+    <!-- Bottom Prominent Fidget Spawn Dock -->
+    <div class="fixed bottom-0 left-0 right-0 z-10 pointer-events-none pb-5 sm:pb-7 pt-3 px-4 flex flex-col items-center">
+        <div class="pointer-events-auto flex items-center justify-center gap-3 sm:gap-5 w-full max-w-xl">
+            
+            <!-- Crunchy Button -->
+            <button id="btn-crunchy" class="fidget-btn btn-crunchy flex-1 py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl text-white font-bold text-base sm:text-xl tracking-wide flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer">
+                <span class="text-xl sm:text-2xl drop-shadow-sm">🫧</span>
+                <span>Crunchy</span>
+            </button>
+
+            <!-- Clicky Button -->
+            <button id="btn-clicky" class="fidget-btn btn-clicky flex-1 py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl text-white font-bold text-base sm:text-xl tracking-wide flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer">
+                <span class="text-xl sm:text-2xl drop-shadow-sm">🍫</span>
+                <span>Clicky</span>
+            </button>
+
+            <!-- Tangle Button -->
+            <button id="btn-tangle" class="fidget-btn btn-tangle flex-1 py-3.5 sm:py-4 px-3 sm:px-6 rounded-2xl text-white font-bold text-base sm:text-xl tracking-wide flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer">
+                <span class="text-xl sm:text-2xl drop-shadow-sm">🥨</span>
+                <span>Tangle</span>
+            </button>
+
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * ASMR PROCEDURAL WEB AUDIO SYNTHESIZER (No External Audio Files Needed)
+         * ============================================================================
+         */
+        class FidgetAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.noiseBuffer = null;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                    this._createNoiseBuffer();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            _createNoiseBuffer() {
+                const sampleRate = this.ctx.sampleRate;
+                const length = sampleRate * 1.5;
+                const buffer = this.ctx.createBuffer(1, length, sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < length; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                this.noiseBuffer = buffer;
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // Brittle paraffin wax shell crunch + waxy-clay mushing sound
+            playWaxBreakAndClay(isFullShatter = true) {
+                if (!this.enabled) return;
+                this.unlock();
+                const now = this.ctx.currentTime;
+
+                if (isFullShatter) {
+                    // 1. Thick brittle wax shell snap & multi-stage crunch cascade
+                    const crackCount = 18;
+                    for (let i = 0; i < crackCount; i++) {
+                        const t = now + i * 0.014 + Math.random() * 0.012;
+                        const src = this.ctx.createBufferSource();
+                        src.buffer = this.noiseBuffer;
+
+                        // Resonant mid-high brittle wax snap (1100Hz - 2900Hz)
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'bandpass';
+                        filter.frequency.setValueAtTime(1150 + Math.random() * 1850, t);
+                        filter.Q.setValueAtTime(4.2, t);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(0.001, t);
+                        gain.gain.linearRampToValueAtTime(0.32 + Math.random() * 0.16, t + 0.003);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+
+                        src.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        src.start(t);
+                        src.stop(t + 0.055);
+
+                        // 2. Dry waxy crinkle pop transient
+                        if (i % 2 === 0) {
+                            const popOsc = this.ctx.createOscillator();
+                            popOsc.type = 'sawtooth';
+                            const f0 = 620 + Math.random() * 780;
+                            popOsc.frequency.setValueAtTime(f0, t);
+                            popOsc.frequency.exponentialRampToValueAtTime(180, t + 0.025);
+
+                            const popGain = this.ctx.createGain();
+                            popGain.gain.setValueAtTime(0.14, t);
+                            popGain.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+
+                            popOsc.connect(popGain);
+                            popGain.connect(this.ctx.destination);
+                            popOsc.start(t);
+                            popOsc.stop(t + 0.03);
+                        }
+                    }
+                } else {
+                    // Secondary crunching of leftover wax flakes inside the mushed clay!
+                    const flakeCracks = 6;
+                    for (let i = 0; i < flakeCracks; i++) {
+                        const t = now + i * 0.022 + Math.random() * 0.015;
+                        const src = this.ctx.createBufferSource();
+                        src.buffer = this.noiseBuffer;
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'bandpass';
+                        filter.frequency.setValueAtTime(1400 + Math.random() * 1400, t);
+                        filter.Q.setValueAtTime(3.8, t);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(0.001, t);
+                        gain.gain.linearRampToValueAtTime(0.18 + Math.random() * 0.1, t + 0.004);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+
+                        src.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        src.start(t);
+                        src.stop(t + 0.048);
+                    }
+                }
+
+                // 3. Thick waxy-clay kneading & mushing squish
+                const claySrc = this.ctx.createBufferSource();
+                claySrc.buffer = this.noiseBuffer;
+                const lowFilter = this.ctx.createBiquadFilter();
+                lowFilter.type = 'bandpass';
+                lowFilter.frequency.setValueAtTime(isFullShatter ? 460 : 380, now + 0.04);
+                lowFilter.frequency.exponentialRampToValueAtTime(150, now + 0.34);
+                lowFilter.Q.setValueAtTime(1.8, now + 0.04);
+
+                const clayGain = this.ctx.createGain();
+                clayGain.gain.setValueAtTime(0.001, now);
+                clayGain.gain.linearRampToValueAtTime(isFullShatter ? 0.36 : 0.28, now + 0.07);
+                clayGain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+
+                claySrc.connect(lowFilter);
+                lowFilter.connect(clayGain);
+                clayGain.connect(this.ctx.destination);
+                claySrc.start(now);
+                claySrc.stop(now + 0.38);
+            }
+
+            // Crisp mechanical keycap switch click (downstroke & upstroke)
+            playMechanicalClick(isUpstroke = false, keyIndex = 0) {
+                if (!this.enabled) return;
+                this.unlock();
+                const now = this.ctx.currentTime;
+                const pitchOffset = (keyIndex % 8) * 110;
+
+                const osc = this.ctx.createOscillator();
+                osc.type = 'triangle';
+                const startFreq = (isUpstroke ? 1450 : 1950) + pitchOffset;
+                const endFreq = (isUpstroke ? 420 : 540) + pitchOffset * 0.4;
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.028);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(isUpstroke ? 0.16 : 0.26, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.035);
+
+                // Tactile transient snap
+                const snapSrc = this.ctx.createBufferSource();
+                snapSrc.buffer = this.noiseBuffer;
+                const hp = this.ctx.createBiquadFilter();
+                hp.type = 'highpass';
+                hp.frequency.setValueAtTime(2400, now);
+
+                const snapGain = this.ctx.createGain();
+                snapGain.gain.setValueAtTime(isUpstroke ? 0.12 : 0.22, now);
+                snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+                snapSrc.connect(hp);
+                hp.connect(snapGain);
+                snapGain.connect(this.ctx.destination);
+                snapSrc.start(now);
+                snapSrc.stop(now + 0.02);
+            }
+
+            // Subtle cheerful pop when spawning a new fidget toy
+            playSpawnPop(pitchMultiplier = 1.0) {
+                if (!this.enabled) return;
+                this.unlock();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340 * pitchMultiplier, now);
+                osc.frequency.exponentialRampToValueAtTime(680 * pitchMultiplier, now + 0.08);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.095);
+            }
+        }
+
+        const audio = new FidgetAudioEngine();
+
+        /**
+         * ============================================================================
+         * THREE.JS SCENE, CAMERA, RENDERER & STUDIO TABLETOP SETUP
+         * ============================================================================
+         */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xeef2f6);
+        scene.fog = new THREE.Fog(0xeef2f6, 18, 38);
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 12.8, 9.8);
+        camera.lookAt(0, 0.35, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.appendChild(renderer.domElement);
+
+        // Studio Three-Point Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+        dirLight.position.set(7, 14, 8);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 35;
+        const shadowBound = 10;
+        dirLight.shadow.camera.left = -shadowBound;
+        dirLight.shadow.camera.right = shadowBound;
+        dirLight.shadow.camera.top = shadowBound;
+        dirLight.shadow.camera.bottom = -shadowBound;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.42);
+        rimLight.position.set(-8, 9, -7);
+        scene.add(rimLight);
+
+        // Pastel Studio Desk Surface
+        const deskGeo = new THREE.CylinderGeometry(16, 16, 0.5, 64);
+        const deskMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            roughness: 0.78,
+            metalness: 0.04
+        });
+        const deskMesh = new THREE.Mesh(deskGeo, deskMat);
+        deskMesh.position.y = -0.25;
+        deskMesh.receiveShadow = true;
+        scene.add(deskMesh);
+
+        // Subtle decorative desk mat ring
+        const matRing = new THREE.Mesh(
+            new THREE.RingGeometry(6.8, 6.95, 64),
+            new THREE.MeshBasicMaterial({ color: 0xcbd5e1, side: THREE.DoubleSide })
+        );
+        matRing.rotation.x = -Math.PI / 2;
+        matRing.position.y = 0.003;
+        scene.add(matRing);
+
+        // Procedural Embossed Kit Kat Wafer Textures
+        function createKitKatTexture(bgHex, bevelHex, textHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = bgHex;
+            ctx.fillRect(0, 0, 256, 512);
+
+            ctx.strokeStyle = bevelHex;
+            ctx.lineWidth = 18;
+            ctx.strokeRect(18, 18, 220, 476);
+
+            ctx.save();
+            ctx.translate(128, 256);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillStyle = textHex;
+            ctx.font = 'italic bold 64px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('Kit Kat', 0, 0);
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.encoding = THREE.sRGBEncoding;
+            return tex;
+        }
+
+        const milkChocTexture = createKitKatTexture('#5c2c16', '#3e1c0d', '#7a3e22');
+        const strawberryChocTexture = createKitKatTexture('#f472b6', '#db2777', '#fbcfe8');
+        const matchaChocTexture = createKitKatTexture('#65a30d', '#3f6212', '#bef264');
+
+        /**
+         * ============================================================================
+         * TOY REGISTRY & INFINITE PROCEDURAL VARIANT TRACKER
+         * Tracks every generated signature so no identical toy ever repeats!
+         * ============================================================================
+         */
+        const toys = [];
+        let crunchyVariantIdx = 0;
+        let clickyVariantIdx = 0;
+        let tangleVariantIdx = 0;
+        const generatedSignatures = new Set();
+
+        const SLOT_POSITIONS = {
+            crunchy: new THREE.Vector3(-3.4, 0, 0.5),
+            clicky: new THREE.Vector3(0, 0, 1.0),
+            tangle: new THREE.Vector3(3.5, 0, 0.4)
+        };
+
+        // Procedural unique HSL palette helper using golden-angle spacing + signature deduplication
+        function generateUniquePalette(category, seedIndex, colorCount = 3) {
+            const goldenAngle = 137.508;
+            let attempt = 0;
+            while (true) {
+                const effectiveIndex = seedIndex + attempt * 9973;
+                const baseHue = (effectiveIndex * goldenAngle + (attempt * 29)) % 360;
+                const colors = [];
+                const hueSteps = [];
+
+                for (let i = 0; i < colorCount; i++) {
+                    const h = Math.round((baseHue + i * (360 / colorCount) + ((effectiveIndex * 19 + i * 47) % 35)) % 360);
+                    const s = 68 + ((effectiveIndex * 13 + i * 23) % 28); // 68% - 95%
+                    const l = 52 + ((effectiveIndex * 17 + i * 31) % 24); // 52% - 75%
+                    hueSteps.push(`${h}-${s}-${l}`);
+                    const c = new THREE.Color();
+                    c.setHSL(h / 360, s / 100, l / 100);
+                    colors.push(c);
+                }
+
+                const sig = `${category}:${hueSteps.join('|')}`;
+                if (!generatedSignatures.has(sig)) {
+                    generatedSignatures.add(sig);
+                    return { colors, baseHue: Math.round(baseHue), effectiveIndex };
+                }
+                attempt++;
+            }
+        }
+
+        function getCreativeColorTitle(hue) {
+            const names = [
+                'Ruby', 'Tangerine', 'Amber', 'Lemon', 'Lime', 'Emerald',
+                'Mint', 'Aqua', 'Sky', 'Cobalt', 'Indigo', 'Violet',
+                'Orchid', 'Magenta', 'Rose', 'Coral'
+            ];
+            return names[Math.floor(((hue % 360) + 360) % 360 / 22.5) % names.length];
+        }
+
+        /**
+         * ============================================================================
+         * 1. INFINITE WAX-COATED CRUNCHY BALLS (Brittle Wax Shell + Shapeless Oozing Clay)
+         * Procedurally generates infinite unique wax/clay color combinations, sizes,
+         * translucencies, and outer wax shell textures!
+         * ============================================================================
+         */
+        // Helper to build a jagged broken wax shard geometry
+        function createWaxShardGeometry(radius = 0.28) {
+            const geo = new THREE.IcosahedronGeometry(radius, 0);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i);
+                const vy = pos.getY(i);
+                const vz = pos.getZ(i);
+                // Flatten into a curved shell flake with jagged edges
+                const jitter = 0.72 + Math.sin(i * 12.9898) * 0.35;
+                pos.setXYZ(i, vx * jitter, vy * 0.26, vz * jitter);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        // Helper to build a shapeless, organic amorphous clay blob geometry
+        function createAmorphousClayGeometry(baseSize = 0.36, seed = 0) {
+            const geo = new THREE.IcosahedronGeometry(baseSize, 2);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const vx = pos.getX(i);
+                const vy = pos.getY(i);
+                const vz = pos.getZ(i);
+                const n1 = Math.sin(vx * 5.2 + seed) * Math.cos(vy * 4.8 - seed);
+                const n2 = Math.sin(vz * 6.1 + seed * 1.7) * 0.28;
+                const warp = 0.78 + n1 * 0.34 + n2;
+                pos.setXYZ(i, vx * warp * 1.25, vy * warp * 0.62, vz * warp * 1.15);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        const sharedWaxShardGeo = createWaxShardGeometry(0.28);
+
+        class CrunchyBallToy {
+            constructor(position, variantIndex = 0) {
+                this.type = 'crunchy';
+                this.boundingRadius = 1.65;
+                this.group = new THREE.Group();
+                this.group.position.copy(position);
+
+                const gen = generateUniquePalette('crunchy', variantIndex, 3);
+                const [waxColor, clayColor, accentColor] = gen.colors;
+                const waxName = getCreativeColorTitle(gen.baseHue);
+                const clayName = getCreativeColorTitle(gen.baseHue + 135);
+                this.variantName = `#${variantIndex + 1} ${waxName}-${clayName}`;
+
+                this.radius = 1.04 + ((gen.effectiveIndex * 7) % 22) * 0.01; // Subtle size variation
+                this.isShattered = false;
+                this.claySquishCount = 0;
+                this.spawnPop = 0.01;
+                this.joltTimer = 0;
+
+                // Materials: Translucent glossy paraffin wax & matte soft modeling clay
+                const waxRoughness = 0.16 + ((gen.effectiveIndex * 11) % 24) * 0.01;
+                const waxTransmission = 0.22 + ((gen.effectiveIndex * 13) % 25) * 0.01;
+                this.waxMat = new THREE.MeshPhysicalMaterial({
+                    color: waxColor,
+                    roughness: waxRoughness,
+                    metalness: 0.0,
+                    transmission: waxTransmission,
+                    transparent: true,
+                    opacity: 0.94,
+                    clearcoat: 0.75,
+                    clearcoatRoughness: 0.18,
+                    side: THREE.DoubleSide
+                });
+
+                this.clayMat = new THREE.MeshStandardMaterial({
+                    color: clayColor,
+                    roughness: 0.72,
+                    metalness: 0.02
+                });
+
+                this.clayAccentMat = new THREE.MeshStandardMaterial({
+                    color: accentColor,
+                    roughness: 0.72,
+                    metalness: 0.02
+                });
+
+                // Inner amorphous clay core (visible inside translucent wax before shattering)
+                const coreGeo = createAmorphousClayGeometry(this.radius * 0.84, Math.random() * 10);
+                this.innerClayMesh = new THREE.Mesh(coreGeo, this.clayMat);
+                this.innerClayMesh.position.y = this.radius * 0.95;
+                this.innerClayMesh.castShadow = true;
+                this.innerClayMesh.receiveShadow = true;
+                this.innerClayMesh.userData.toy = this;
+                this.group.add(this.innerClayMesh);
+
+                // Segmented Rigid Wax Shell Plates (6 interlocking spherical shell patches)
+                // All 6 plates shatter simultaneously in ONE single crunch!
+                this.waxPlates = [];
+                const plateConfigs = [
+                    { phiStart: 0, phiLen: Math.PI * 0.52, thetaStart: 0, thetaLen: Math.PI * 0.68, dir: new THREE.Vector3(0.7, 0.6, 0.4) },
+                    { phiStart: 0, phiLen: Math.PI * 0.52, thetaStart: Math.PI * 0.66, thetaLen: Math.PI * 0.68, dir: new THREE.Vector3(-0.7, 0.6, 0.4) },
+                    { phiStart: 0, phiLen: Math.PI * 0.52, thetaStart: Math.PI * 1.32, thetaLen: Math.PI * 0.70, dir: new THREE.Vector3(0.0, 0.65, -0.75) },
+                    { phiStart: Math.PI * 0.48, phiLen: Math.PI * 0.52, thetaStart: 0, thetaLen: Math.PI * 0.68, dir: new THREE.Vector3(0.75, -0.25, 0.45) },
+                    { phiStart: Math.PI * 0.48, phiLen: Math.PI * 0.52, thetaStart: Math.PI * 0.66, thetaLen: Math.PI * 0.68, dir: new THREE.Vector3(-0.75, -0.25, 0.45) },
+                    { phiStart: Math.PI * 0.48, phiLen: Math.PI * 0.52, thetaStart: Math.PI * 1.32, thetaLen: Math.PI * 0.70, dir: new THREE.Vector3(0.0, -0.25, -0.85) }
+                ];
+
+                // Faceted vs smooth wax shell variation
+                const segW = (variantIndex % 3 === 1) ? 7 : 18;
+                const segH = (variantIndex % 3 === 1) ? 5 : 14;
+
+                for (let i = 0; i < plateConfigs.length; i++) {
+                    const cfg = plateConfigs[i];
+                    const plateGeo = new THREE.SphereGeometry(
+                        this.radius,
+                        segW,
+                        segH,
+                        cfg.thetaStart,
+                        cfg.thetaLen,
+                        cfg.phiStart,
+                        cfg.phiLen
+                    );
+                    const plateMesh = new THREE.Mesh(plateGeo, this.waxMat);
+                    plateMesh.position.y = this.radius;
+                    plateMesh.castShadow = true;
+                    plateMesh.receiveShadow = true;
+                    plateMesh.userData.toy = this;
+                    this.group.add(plateMesh);
+
+                    this.waxPlates.push({
+                        mesh: plateMesh,
+                        dir: cfg.dir.normalize()
+                    });
+                }
+
+                this.shards = [];
+                this.oozedClayBlobs = [];
+                scene.add(this.group);
+            }
+
+            onPressDown() {
+                if (!this.isShattered) {
+                    // --- ONE-CRUNCH COMPLETE WAX SHATTER ---
+                    this.isShattered = true;
+                    this.joltTimer = 0.14;
+                    audio.playWaxBreakAndClay(true);
+
+                    // 1. Remove all intact outer wax plates immediately in one crunch
+                    for (const plate of this.waxPlates) {
+                        this.group.remove(plate.mesh);
+                        plate.mesh.geometry.dispose();
+                    }
+                    this.waxPlates = [];
+
+                    // 2. Scatter a generous burst of jagged brittle wax shards that land ON & INTO the mushed clay
+                    const totalShards = 36;
+                    for (let i = 0; i < totalShards; i++) {
+                        const shardMesh = new THREE.Mesh(sharedWaxShardGeo, this.waxMat);
+                        const angle = (i / totalShards) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+                        const elevation = -0.25 + Math.random() * 1.1;
+                        const dir = new THREE.Vector3(
+                            Math.cos(angle) * Math.cos(elevation),
+                            Math.sin(elevation),
+                            Math.sin(angle) * Math.cos(elevation)
+                        ).normalize();
+
+                        shardMesh.position.set(
+                            dir.x * (this.radius * 0.72),
+                            this.radius * (0.72 + dir.y * 0.62),
+                            dir.z * (this.radius * 0.72)
+                        );
+                        shardMesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+                        const scale = 0.56 + Math.random() * 0.78;
+                        shardMesh.scale.setScalar(scale);
+                        shardMesh.castShadow = true;
+                        shardMesh.receiveShadow = true;
+                        shardMesh.userData.toy = this;
+
+                        this.group.add(shardMesh);
+                        // Embed wax shards directly onto the thick clay surface so they stick together!
+                        const surfaceDist = 0.66 + Math.random() * 0.24;
+                        const surfaceY = Math.max(0.16, 0.54 + dir.y * 0.36);
+                        this.shards.push({
+                            mesh: shardMesh,
+                            targetPos: new THREE.Vector3(
+                                dir.x * surfaceDist,
+                                surfaceY,
+                                dir.z * surfaceDist
+                            ),
+                            targetRot: new THREE.Vector3(
+                                shardMesh.rotation.x + (Math.random() - 0.5) * 1.4,
+                                shardMesh.rotation.y + (Math.random() - 0.5) * 1.4,
+                                shardMesh.rotation.z + (Math.random() - 0.5) * 1.4
+                            ),
+                            progress: 0
+                        });
+                    }
+
+                    // 3. Keep the inner clay thick, cohesive, and chunky (not spilled like water!)
+                    this.innerClayMesh.geometry.dispose();
+                    this.innerClayMesh.geometry = createAmorphousClayGeometry(0.84, Math.random() * 20);
+                    this.innerClayMesh.position.set(0, 0.52, 0);
+                    this.innerClayMesh.scale.set(1.12, 0.92, 1.08);
+
+                    // 4. Form thick, sculpted clay & wax putty lobes that cling tightly to the main lump
+                    const initialBlobs = 12;
+                    for (let i = 0; i < initialBlobs; i++) {
+                        const seed = i * 4.3 + Math.random() * 6.0;
+                        const clayGeo = createAmorphousClayGeometry(0.38 + Math.random() * 0.16, seed);
+                        const mat = (i % 3 === 0)
+                            ? this.waxMat
+                            : ((i % 3 === 1) ? this.clayAccentMat : this.clayMat);
+                        const clayMesh = new THREE.Mesh(clayGeo, mat);
+
+                        const outAngle = (i / initialBlobs) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+                        const outDir = new THREE.Vector3(Math.cos(outAngle), 0, Math.sin(outAngle));
+                        const heightTier = (i % 2 === 0) ? 0.32 : 0.62;
+                        const clingRadius = (i % 2 === 0) ? (0.48 + Math.random() * 0.18) : (0.34 + Math.random() * 0.16);
+
+                        clayMesh.position.set(
+                            outDir.x * 0.25,
+                            0.55,
+                            outDir.z * 0.25
+                        );
+                        clayMesh.rotation.set(Math.random() * 2, Math.random() * Math.PI * 2, Math.random() * 2);
+                        clayMesh.scale.set(0.3, 0.3, 0.3);
+                        clayMesh.castShadow = true;
+                        clayMesh.receiveShadow = true;
+                        clayMesh.userData.toy = this;
+
+                        this.group.add(clayMesh);
+
+                        this.oozedClayBlobs.push({
+                            mesh: clayMesh,
+                            targetPos: new THREE.Vector3(
+                                outDir.x * clingRadius,
+                                heightTier,
+                                outDir.z * clingRadius
+                            ),
+                            targetScale: new THREE.Vector3(
+                                0.95 + Math.random() * 0.32,
+                                0.82 + Math.random() * 0.28,
+                                0.92 + Math.random() * 0.32
+                            ),
+                            progress: 0
+                        });
+                    }
+                } else {
+                    // Clicking the crunched clay-wax lump kneads and folds the wax pieces deeper into the thick clay!
+                    this.claySquishCount++;
+                    audio.playWaxBreakAndClay(false);
+
+                    const kneadWobble = (this.claySquishCount % 2 === 0) ? 1.06 : 0.95;
+                    const kneadHeight = (this.claySquishCount % 2 === 0) ? 0.86 : 0.98;
+                    this.innerClayMesh.scale.set(1.12 * kneadWobble, kneadHeight, 1.08 / kneadWobble);
+                    this.innerClayMesh.position.y = 0.52 * (kneadHeight / 0.92);
+                    this.innerClayMesh.rotation.y += 0.35;
+
+                    for (const b of this.oozedClayBlobs) {
+                        // Rotate & fold the clay lobes around the cohesive ball instead of spreading outward
+                        const curX = b.targetPos.x;
+                        const curZ = b.targetPos.z;
+                        const cosA = Math.cos(0.35);
+                        const sinA = Math.sin(0.35);
+                        b.targetPos.x = (curX * cosA - curZ * sinA) * 0.96;
+                        b.targetPos.z = (curX * sinA + curZ * cosA) * 0.96;
+                        b.targetScale.x = 0.9 + Math.random() * 0.3;
+                        b.targetScale.y = 0.8 + Math.random() * 0.25;
+                        b.targetScale.z = 0.9 + Math.random() * 0.3;
+                        b.progress = 0.35;
+                    }
+
+                    // Fold the wax shards deeper into the clay lump so they stay stuck to the clay
+                    for (const s of this.shards) {
+                        const curX = s.targetPos.x;
+                        const curZ = s.targetPos.z;
+                        const cosA = Math.cos(0.35);
+                        const sinA = Math.sin(0.35);
+                        s.targetPos.x = (curX * cosA - curZ * sinA) * 0.92;
+                        s.targetPos.z = (curX * sinA + curZ * cosA) * 0.92;
+                        s.targetPos.y = Math.max(0.18, s.targetPos.y * 0.94);
+                        s.progress = 0.35;
+                    }
+                }
+            }
+
+            onPressUp() {
+                // Brittle wax does not spring back once shattered!
+            }
+
+            update(dt) {
+                // Spawn pop-in
+                if (this.spawnPop < 1) {
+                    this.spawnPop = Math.min(1, this.spawnPop + dt * 6.0);
+                    const s = 1 - Math.pow(1 - this.spawnPop, 3);
+                    this.group.scale.setScalar(s);
+                }
+
+                // Brief rigid brittle rattle when wax shatters
+                if (this.joltTimer > 0) {
+                    this.joltTimer -= dt;
+                }
+
+                // Settle cracked wax shards directly onto & into the thick clay mass
+                for (const s of this.shards) {
+                    if (!s || !s.mesh || !s.targetPos || !s.targetRot) continue;
+                    if (s.progress < 1) {
+                        s.progress = Math.min(1, s.progress + dt * 4.5);
+                        const ease = 1 - Math.pow(1 - s.progress, 3);
+                        s.mesh.position.lerp(s.targetPos, ease * 0.32 + 0.06);
+                        s.mesh.rotation.x = THREE.MathUtils.lerp(s.mesh.rotation.x, s.targetRot.x, 0.25);
+                        s.mesh.rotation.y = THREE.MathUtils.lerp(s.mesh.rotation.y, s.targetRot.y, 0.25);
+                        s.mesh.rotation.z = THREE.MathUtils.lerp(s.mesh.rotation.z, s.targetRot.z, 0.25);
+                    }
+                }
+
+                // Smoothly knead cohesive clay & wax lobes together without spilling
+                for (const b of this.oozedClayBlobs) {
+                    if (!b || !b.mesh || !b.targetPos || !b.targetScale) continue;
+                    if (b.progress < 1) {
+                        b.progress = Math.min(1, b.progress + dt * 3.8);
+                        const ease = 1 - Math.pow(1 - b.progress, 3);
+                        b.mesh.position.lerp(b.targetPos, ease * 0.3 + 0.05);
+                        b.mesh.scale.lerp(b.targetScale, ease * 0.3 + 0.05);
+                    }
+                }
+            }
+
+            dispose() {
+                scene.remove(this.group);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. INFINITE CLICKY FIDGET TOYS (Procedural Mechanical Switch Clickers!)
+         * Procedurally generates infinite unique architectures, key shapes, button counts,
+         * grid matrices, radial flowers, piano octaves, and custom chocolate bars!
+         * ============================================================================
+         */
+        class ClickyFidgetToy {
+            constructor(position, variantIndex = 0) {
+                this.type = 'clicky';
+                this.boundingRadius = 2.05;
+                this.group = new THREE.Group();
+                this.group.position.copy(position);
+                this.group.rotation.y = (Math.random() - 0.5) * 0.35;
+                this.spawnPop = 0.01;
+                this.segments = [];
+
+                const gen = generateUniquePalette('clicky', variantIndex, 6);
+                const palette = gen.colors;
+                const colorTitle = getCreativeColorTitle(gen.baseHue);
+                const archType = variantIndex % 10;
+
+                if (archType === 0) {
+                    // --- ARCHITECTURE 0: Multi-Finger Flavored Kit Kat Bar ---
+                    const fingerCount = 3 + (Math.floor(variantIndex / 10) % 4);
+                    const flavors = [
+                        { label: 'Milk Choc', tex: milkChocTexture, base: 0x3e1c0d, stem: 0xdc2626 },
+                        { label: 'Strawberry', tex: strawberryChocTexture, base: 0xbe185d, stem: 0xf43f5e },
+                        { label: 'Matcha', tex: matchaChocTexture, base: 0x365314, stem: 0x84cc16 }
+                    ];
+                    const flav = flavors[Math.floor(variantIndex / 10) % flavors.length];
+                    this.variantName = `#${variantIndex + 1} ${fingerCount}-Finger ${flav.label} Kit Kat`;
+
+                    const spacing = 0.58;
+                    const baseWidth = fingerCount * spacing + 0.32;
+                    const baseHeight = 0.34;
+                    const baseDepth = 2.32;
+
+                    const baseMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(baseWidth, baseHeight, baseDepth),
+                        new THREE.MeshStandardMaterial({ color: flav.base, roughness: 0.45, metalness: 0.08 })
+                    );
+                    baseMesh.position.y = baseHeight / 2;
+                    baseMesh.castShadow = true;
+                    baseMesh.receiveShadow = true;
+                    baseMesh.userData.toy = this;
+                    this.group.add(baseMesh);
+
+                    const fingerMatTop = new THREE.MeshStandardMaterial({ map: flav.tex, roughness: 0.28, metalness: 0.04 });
+                    const fingerMatSide = new THREE.MeshStandardMaterial({ color: flav.base, roughness: 0.32 });
+                    const fingerMaterials = [fingerMatSide, fingerMatSide, fingerMatTop, fingerMatSide, fingerMatSide, fingerMatSide];
+                    const stemGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.25, 16);
+                    const stemMat = new THREE.MeshStandardMaterial({ color: flav.stem, roughness: 0.3 });
+
+                    for (let i = 0; i < fingerCount; i++) {
+                        const xOffset = (i - (fingerCount - 1) / 2) * spacing;
+                        const stem = new THREE.Mesh(stemGeo, stemMat);
+                        stem.position.set(xOffset, baseHeight + 0.06, 0);
+                        this.group.add(stem);
+
+                        const fingerMesh = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.52, 0.42, 2.08),
+                            fingerMaterials
+                        );
+                        const restY = baseHeight + 0.21 + 0.14;
+                        fingerMesh.position.set(xOffset, restY, 0);
+                        fingerMesh.castShadow = true;
+                        fingerMesh.receiveShadow = true;
+                        fingerMesh.userData.toy = this;
+                        fingerMesh.userData.segmentIndex = i;
+                        this.group.add(fingerMesh);
+
+                        this.segments.push({
+                            mesh: fingerMesh,
+                            index: i,
+                            restY: restY,
+                            depression: 0,
+                            targetDepression: 0,
+                            velocity: 0,
+                            holdTimer: 0,
+                            tiltAxis: 'z',
+                            tiltDir: (i < fingerCount / 2 ? 1 : -1)
+                        });
+                    }
+                } else if (archType === 1) {
+                    // --- ARCHITECTURE 1: Retro Handheld Gamepad (Cross D-Pad + 4 Action Buttons) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Retro Gamepad Clicker`;
+
+                    const shellMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.1, 0.38, 1.65),
+                        new THREE.MeshStandardMaterial({ color: palette[0], roughness: 0.32 })
+                    );
+                    shellMesh.position.y = 0.19;
+                    shellMesh.castShadow = true;
+                    shellMesh.receiveShadow = true;
+                    shellMesh.userData.toy = this;
+                    this.group.add(shellMesh);
+
+                    // Left D-Pad buttons (Up, Down, Left, Right)
+                    const dpadOffsets = [[0, -0.36], [0, 0.36], [-0.36, 0], [0.36, 0]];
+                    let idx = 0;
+                    for (const [dx, dz] of dpadOffsets) {
+                        const dBtn = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.32, 0.34, 0.32),
+                            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25 })
+                        );
+                        const restY = 0.52;
+                        dBtn.position.set(-0.85 + dx, restY, dz);
+                        dBtn.castShadow = true;
+                        dBtn.userData.toy = this;
+                        dBtn.userData.segmentIndex = idx;
+                        this.group.add(dBtn);
+                        this.segments.push({ mesh: dBtn, index: idx++, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                    }
+
+                    // Right ABXY Diamond Buttons
+                    const abxyOffsets = [[0, -0.36], [0, 0.36], [-0.36, 0], [0.36, 0]];
+                    abxyOffsets.forEach(([ax, az], bIdx) => {
+                        const aBtn = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.18, 0.20, 0.34, 20),
+                            new THREE.MeshStandardMaterial({ color: palette[(bIdx + 1) % palette.length], roughness: 0.2 })
+                        );
+                        const restY = 0.52;
+                        aBtn.position.set(0.85 + ax, restY, az);
+                        aBtn.castShadow = true;
+                        aBtn.userData.toy = this;
+                        aBtn.userData.segmentIndex = idx;
+                        this.group.add(aBtn);
+                        this.segments.push({ mesh: aBtn, index: idx++, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'z', tiltDir: 0 });
+                    });
+                } else if (archType === 2) {
+                    // --- ARCHITECTURE 2: Mini Mechanical Piano ---
+                    const whiteCount = 4 + (Math.floor(variantIndex / 10) % 4);
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} ${whiteCount}-Key Piano`;
+
+                    const keySpacing = 0.54;
+                    const bodyWidth = whiteCount * keySpacing + 0.35;
+                    const bodyMesh = new THREE.Mesh(
+                        new THREE.BoxGeometry(bodyWidth, 0.42, 2.25),
+                        new THREE.MeshStandardMaterial({ color: palette[0], roughness: 0.32, metalness: 0.15 })
+                    );
+                    bodyMesh.position.y = 0.21;
+                    bodyMesh.castShadow = true;
+                    bodyMesh.receiveShadow = true;
+                    bodyMesh.userData.toy = this;
+                    this.group.add(bodyMesh);
+
+                    const backRail = new THREE.Mesh(
+                        new THREE.BoxGeometry(bodyWidth, 0.48, 0.46),
+                        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+                    );
+                    backRail.position.set(0, 0.56, -0.89);
+                    backRail.castShadow = true;
+                    this.group.add(backRail);
+
+                    const whiteKeyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18 });
+                    const blackKeyMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.25 });
+
+                    let segIdx = 0;
+                    for (let i = 0; i < whiteCount; i++) {
+                        const xPos = (i - (whiteCount - 1) / 2) * keySpacing;
+                        const wKey = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, 1.62), whiteKeyMat);
+                        const restY = 0.58;
+                        wKey.position.set(xPos, restY, 0.16);
+                        wKey.castShadow = true;
+                        wKey.userData.toy = this;
+                        wKey.userData.segmentIndex = segIdx;
+                        this.group.add(wKey);
+
+                        this.segments.push({ mesh: wKey, index: segIdx++, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 1 });
+
+                        if (i < whiteCount - 1 && (i % 7 !== 2)) {
+                            const bKey = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.96), blackKeyMat);
+                            const bRestY = 0.74;
+                            bKey.position.set(xPos + keySpacing * 0.5, bRestY, -0.16);
+                            bKey.castShadow = true;
+                            bKey.userData.toy = this;
+                            bKey.userData.segmentIndex = segIdx;
+                            this.group.add(bKey);
+                            this.segments.push({ mesh: bKey, index: segIdx++, restY: bRestY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 1 });
+                        }
+                    }
+                } else if (archType === 3) {
+                    // --- ARCHITECTURE 3: Cute Cat Paw Pad Clicker (4 Toe Beans + Big Center Pad) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Kitty Paw Clicker`;
+
+                    const pawBase = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.55, 1.65, 0.34, 32),
+                        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+                    );
+                    pawBase.position.set(0, 0.17, 0.15);
+                    pawBase.castShadow = true;
+                    pawBase.receiveShadow = true;
+                    pawBase.userData.toy = this;
+                    this.group.add(pawBase);
+
+                    // Big center palm bean
+                    const centerBean = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.58, 0.64, 0.38, 28),
+                        new THREE.MeshStandardMaterial({ color: palette[0], roughness: 0.22 })
+                    );
+                    centerBean.position.set(0, 0.52, 0.42);
+                    centerBean.scale.set(1.22, 1, 0.92);
+                    centerBean.castShadow = true;
+                    centerBean.userData.toy = this;
+                    centerBean.userData.segmentIndex = 0;
+                    this.group.add(centerBean);
+                    this.segments.push({ mesh: centerBean, index: 0, restY: 0.52, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+
+                    // 4 arched toe beans
+                    const toeAngles = [-0.72, -0.25, 0.25, 0.72];
+                    toeAngles.forEach((ang, tIdx) => {
+                        const tx = Math.sin(ang) * 1.15;
+                        const tz = 0.35 - Math.cos(ang) * 1.05;
+                        const toe = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.26, 0.30, 0.38, 22),
+                            new THREE.MeshStandardMaterial({ color: palette[(tIdx + 1) % palette.length], roughness: 0.22 })
+                        );
+                        toe.position.set(tx, 0.52, tz);
+                        toe.castShadow = true;
+                        toe.userData.toy = this;
+                        toe.userData.segmentIndex = tIdx + 1;
+                        this.group.add(toe);
+                        this.segments.push({ mesh: toe, index: tIdx + 1, restY: 0.52, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                    });
+                } else if (archType === 4) {
+                    // --- ARCHITECTURE 4: Tiered Ziggurat Pyramid Clicker (3 Ascending Levels!) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Pyramid Tier Clicker`;
+
+                    const tierBase = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.6, 0.34, 2.6),
+                        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+                    );
+                    tierBase.position.y = 0.17;
+                    tierBase.castShadow = true;
+                    tierBase.receiveShadow = true;
+                    tierBase.userData.toy = this;
+                    this.group.add(tierBase);
+
+                    // 4 Corner bottom keys + 1 Elevated Crown Apex key
+                    const corners = [[-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]];
+                    corners.forEach(([cx, cz], cIdx) => {
+                        const cKey = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.75, 0.36, 0.75),
+                            new THREE.MeshStandardMaterial({ color: palette[cIdx % palette.length], roughness: 0.25 })
+                        );
+                        cKey.position.set(cx, 0.52, cz);
+                        cKey.castShadow = true;
+                        cKey.userData.toy = this;
+                        cKey.userData.segmentIndex = cIdx;
+                        this.group.add(cKey);
+                        this.segments.push({ mesh: cKey, index: cIdx, restY: 0.52, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                    });
+
+                    // Elevated center pedestal + apex button
+                    const pedestal = new THREE.Mesh(
+                        new THREE.BoxGeometry(1.1, 0.42, 1.1),
+                        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35 })
+                    );
+                    pedestal.position.y = 0.55;
+                    pedestal.castShadow = true;
+                    this.group.add(pedestal);
+
+                    const apexBtn = new THREE.Mesh(
+                        new THREE.OctahedronGeometry(0.45, 0),
+                        new THREE.MeshStandardMaterial({ color: palette[4], roughness: 0.18, metalness: 0.2 })
+                    );
+                    apexBtn.position.y = 1.02;
+                    apexBtn.castShadow = true;
+                    apexBtn.userData.toy = this;
+                    apexBtn.userData.segmentIndex = 4;
+                    this.group.add(apexBtn);
+                    this.segments.push({ mesh: apexBtn, index: 4, restY: 1.02, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'z', tiltDir: 0 });
+                } else if (archType === 5) {
+                    // --- ARCHITECTURE 5: Vintage Round Typewriter Key Bank (Staggered Rows) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Typewriter Clicker`;
+
+                    const chassis = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.9, 0.40, 1.75),
+                        new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.45, metalness: 0.3 })
+                    );
+                    chassis.position.y = 0.20;
+                    chassis.castShadow = true;
+                    chassis.receiveShadow = true;
+                    chassis.userData.toy = this;
+                    this.group.add(chassis);
+
+                    const rowConfigs = [
+                        { count: 4, z: -0.38, y: 0.62, offset: -0.18 },
+                        { count: 4, z: 0.38, y: 0.54, offset: 0.18 }
+                    ];
+                    let kIdx = 0;
+                    for (const row of rowConfigs) {
+                        for (let c = 0; c < row.count; c++) {
+                            const kx = (c - (row.count - 1) / 2) * 0.66 + row.offset;
+                            const roundCap = new THREE.Mesh(
+                                new THREE.CylinderGeometry(0.25, 0.27, 0.34, 24),
+                                new THREE.MeshStandardMaterial({
+                                    color: palette[kIdx % palette.length],
+                                    roughness: 0.2,
+                                    metalness: 0.25
+                                })
+                            );
+                            roundCap.position.set(kx, row.y, row.z);
+                            roundCap.castShadow = true;
+                            roundCap.userData.toy = this;
+                            roundCap.userData.segmentIndex = kIdx;
+                            this.group.add(roundCap);
+                            this.segments.push({ mesh: roundCap, index: kIdx++, restY: row.y, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                        }
+                    }
+                } else if (archType === 6) {
+                    // --- ARCHITECTURE 6: Ascending Spiral Staircase Clicker (6 Steps!) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Spiral Step Clicker`;
+
+                    const discBase = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.75, 1.85, 0.30, 36),
+                        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 })
+                    );
+                    discBase.position.y = 0.15;
+                    discBase.castShadow = true;
+                    discBase.receiveShadow = true;
+                    discBase.userData.toy = this;
+                    this.group.add(discBase);
+
+                    const steps = 6;
+                    for (let i = 0; i < steps; i++) {
+                        const ang = (i / steps) * Math.PI * 1.75;
+                        const sx = Math.cos(ang) * 1.05;
+                        const sz = Math.sin(ang) * 1.05;
+                        const stepH = 0.28 + i * 0.14;
+                        const stepKey = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.62, stepH, 0.48),
+                            new THREE.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.24 })
+                        );
+                        const restY = 0.30 + stepH * 0.5 + 0.12;
+                        stepKey.position.set(sx, restY, sz);
+                        stepKey.rotation.y = -ang;
+                        stepKey.castShadow = true;
+                        stepKey.userData.toy = this;
+                        stepKey.userData.segmentIndex = i;
+                        this.group.add(stepKey);
+                        this.segments.push({ mesh: stepKey, index: i, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                    }
+                } else if (archType === 7) {
+                    // --- ARCHITECTURE 7: Triangular Triforce Geometry Clicker (6 Triangle Keys!) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Triangle Prism Clicker`;
+
+                    const triBase = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.95, 2.05, 0.34, 3),
+                        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38 })
+                    );
+                    triBase.position.y = 0.17;
+                    triBase.castShadow = true;
+                    triBase.receiveShadow = true;
+                    triBase.userData.toy = this;
+                    this.group.add(triBase);
+
+                    const triPositions = [
+                        [0, -0.75, 0],
+                        [-0.65, 0.38, 0],
+                        [0.65, 0.38, 0],
+                        [0, 0.02, Math.PI]
+                    ];
+                    triPositions.forEach(([tx, tz, rotY], tIdx) => {
+                        const triKey = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.58, 0.62, 0.38, 3),
+                            new THREE.MeshStandardMaterial({ color: palette[tIdx % palette.length], roughness: 0.22 })
+                        );
+                        triKey.position.set(tx, 0.54, tz);
+                        triKey.rotation.y = rotY;
+                        triKey.castShadow = true;
+                        triKey.userData.toy = this;
+                        triKey.userData.segmentIndex = tIdx;
+                        this.group.add(triKey);
+                        this.segments.push({ mesh: triKey, index: tIdx, restY: 0.54, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'z', tiltDir: 0 });
+                    });
+                } else if (archType === 8) {
+                    // --- ARCHITECTURE 8: Triple Giant Dome Buzzer Bar ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Triple Dome Buzzer`;
+
+                    const barBase = new THREE.Mesh(
+                        new THREE.BoxGeometry(3.3, 0.34, 1.25),
+                        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
+                    );
+                    barBase.position.y = 0.17;
+                    barBase.castShadow = true;
+                    barBase.receiveShadow = true;
+                    barBase.userData.toy = this;
+                    this.group.add(barBase);
+
+                    for (let i = 0; i < 3; i++) {
+                        const bx = (i - 1) * 1.05;
+                        const dome = new THREE.Mesh(
+                            new THREE.SphereGeometry(0.44, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+                            new THREE.MeshPhysicalMaterial({
+                                color: palette[i % palette.length],
+                                roughness: 0.15,
+                                clearcoat: 0.9
+                            })
+                        );
+                        const restY = 0.48;
+                        dome.position.set(bx, restY, 0);
+                        dome.castShadow = true;
+                        dome.userData.toy = this;
+                        dome.userData.segmentIndex = i;
+                        this.group.add(dome);
+                        this.segments.push({ mesh: dome, index: i, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'x', tiltDir: 0 });
+                    }
+                } else {
+                    // --- ARCHITECTURE 9: Honeycomb Hex Cluster Clicker (7 Hex Keys) ---
+                    this.variantName = `#${variantIndex + 1} ${colorTitle} Honeycomb Clicker`;
+
+                    const baseHex = new THREE.Mesh(
+                        new THREE.CylinderGeometry(1.75, 1.85, 0.36, 6),
+                        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
+                    );
+                    baseHex.position.y = 0.18;
+                    baseHex.castShadow = true;
+                    baseHex.receiveShadow = true;
+                    baseHex.userData.toy = this;
+                    this.group.add(baseHex);
+
+                    const hexCoords = [[0, 0]];
+                    for (let h = 0; h < 6; h++) {
+                        const ang = (h / 6) * Math.PI * 2 + Math.PI / 6;
+                        hexCoords.push([Math.cos(ang) * 0.92, Math.sin(ang) * 0.92]);
+                    }
+
+                    for (let i = 0; i < hexCoords.length; i++) {
+                        const [hx, hz] = hexCoords[i];
+                        const hexCap = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.44, 0.48, 0.38, 6),
+                            new THREE.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.22 })
+                        );
+                        const restY = 0.56;
+                        hexCap.position.set(hx, restY, hz);
+                        hexCap.castShadow = true;
+                        hexCap.userData.toy = this;
+                        hexCap.userData.segmentIndex = i;
+                        this.group.add(hexCap);
+                        this.segments.push({ mesh: hexCap, index: i, restY, depression: 0, targetDepression: 0, velocity: 0, holdTimer: 0, tiltAxis: 'z', tiltDir: 0 });
+                    }
+                }
+
+                scene.add(this.group);
+            }
+
+            clickSegment(segmentIndex = 0) {
+                const seg = this.segments[segmentIndex] || this.segments[0];
+                seg.targetDepression = 0.21;
+                seg.holdTimer = 0.11;
+                audio.playMechanicalClick(false, seg.index);
+            }
+
+            update(dt) {
+                if (this.spawnPop < 1) {
+                    this.spawnPop = Math.min(1, this.spawnPop + dt * 6.0);
+                    const s = 1 - Math.pow(1 - this.spawnPop, 3);
+                    this.group.scale.setScalar(s);
+                }
+
+                for (const seg of this.segments) {
+                    if (seg.holdTimer > 0) {
+                        seg.holdTimer -= dt;
+                        if (seg.holdTimer <= 0 && seg.targetDepression > 0) {
+                            seg.targetDepression = 0;
+                            audio.playMechanicalClick(true, seg.index);
+                        }
+                    }
+
+                    const stiffness = 480;
+                    const damping = 22;
+                    const force = (seg.targetDepression - seg.depression) * stiffness;
+                    seg.velocity = (seg.velocity + force * dt) * Math.exp(-damping * dt);
+                    seg.depression += seg.velocity * dt;
+
+                    seg.mesh.position.y = seg.restY - seg.depression;
+                    if (seg.tiltAxis === 'x') {
+                        seg.mesh.rotation.x = seg.depression * 0.22 * seg.tiltDir;
+                    } else {
+                        seg.mesh.rotation.z = seg.depression * 0.14 * seg.tiltDir;
+                    }
+                }
+            }
+
+            dispose() {
+                scene.remove(this.group);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. INFINITE CONNECTED ARTICULATED TANGLE FIDGET TOYS (Silent Smooth Motion)
+         * Procedurally generates infinite unique color combinations, segment counts,
+         * tube thicknesses, and metallic/glossy/matte finishes!
+         * ============================================================================
+         */
+        class TangleFidgetToy {
+            constructor(position, variantIndex = 0) {
+                this.type = 'tangle';
+                this.boundingRadius = 2.0;
+                this.group = new THREE.Group();
+                this.group.position.copy(position);
+
+                const colorCount = 4 + (variantIndex % 5); // 4 to 8 distinct colors per tangle
+                const gen = generateUniquePalette('tangle', variantIndex, colorCount);
+                const colors = gen.colors;
+                const titleColor = getCreativeColorTitle(gen.baseHue);
+                const finishes = ['Glossy', 'Metallic', 'Frosted', 'Pearl'];
+                const finishType = finishes[variantIndex % finishes.length];
+
+                this.variantName = `#${variantIndex + 1} ${finishType} ${titleColor}`;
+                this.spawnPop = 0.01;
+                this.isDragged = false;
+                this.twistPhase = Math.random() * Math.PI * 2;
+
+                // Vary segment count (14, 16, 18, or 20) & tube thickness for infinite variety
+                const linkOptions = [14, 16, 18, 20];
+                this.numLinks = linkOptions[Math.floor(variantIndex / 4) % linkOptions.length];
+                this.arcRadius = 0.40 + ((variantIndex * 3) % 8) * 0.01;
+                this.tubeRadius = 0.16 + ((variantIndex * 5) % 6) * 0.01;
+                // Exact chord length between endpoints of a 90-degree (PI/2) arc of radius R: R * sqrt(2)
+                this.chordLength = this.arcRadius * Math.SQRT2;
+
+                this.nodes = [];
+                this.links = [];
+                this.joints = [];
+
+                // Initialize closed loop nodes in a smooth 3D wavy circle
+                const loopRadius = 1.48;
+                for (let i = 0; i < this.numLinks; i++) {
+                    const angle = (i / this.numLinks) * Math.PI * 2;
+                    const waveY = 0.34 + Math.sin(angle * 4) * 0.12;
+                    this.nodes.push({
+                        pos: new THREE.Vector3(
+                            position.x + Math.cos(angle) * loopRadius,
+                            waveY,
+                            position.z + Math.sin(angle) * loopRadius
+                        ),
+                        prevPos: new THREE.Vector3(
+                            position.x + Math.cos(angle) * loopRadius,
+                            waveY,
+                            position.z + Math.sin(angle) * loopRadius
+                        )
+                    });
+                }
+
+                // Build an exact 90-degree curved tubular elbow connecting (-chord/2, 0, 0) to (+chord/2, 0, 0)
+                // Arch bows upward along +Y so every segment's endpoints meet its neighbors' endpoints seamlessly!
+                const elbowPoints = [];
+                const curveSteps = 12;
+                for (let s = 0; s <= curveSteps; s++) {
+                    const t = s / curveSteps;
+                    const theta = -Math.PI * 0.25 + t * (Math.PI * 0.5);
+                    const px = this.arcRadius * Math.sin(theta);
+                    const py = this.arcRadius * (Math.cos(theta) - Math.SQRT1_2);
+                    elbowPoints.push(new THREE.Vector3(px, py, 0));
+                }
+                const elbowCurve = new THREE.CatmullRomCurve3(elbowPoints);
+                const linkGeo = new THREE.TubeGeometry(elbowCurve, 14, this.tubeRadius, 16, false);
+
+                // Swivel joint sphere/collar right at each node vertex so joints look 100% locked together
+                const jointGeo = new THREE.SphereGeometry(this.tubeRadius * 1.04, 16, 16);
+
+                for (let i = 0; i < this.numLinks; i++) {
+                    const matOptions = {
+                        color: colors[i % colors.length],
+                        roughness: finishType === 'Frosted' ? 0.48 : (finishType === 'Metallic' ? 0.22 : 0.14),
+                        metalness: finishType === 'Metallic' ? 0.65 : (finishType === 'Pearl' ? 0.25 : 0.05),
+                        clearcoat: finishType === 'Frosted' ? 0.2 : 1.0,
+                        clearcoatRoughness: 0.12
+                    };
+                    const linkMat = new THREE.MeshPhysicalMaterial(matOptions);
+
+                    const mesh = new THREE.Mesh(linkGeo, linkMat);
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    mesh.userData.toy = this;
+                    mesh.userData.nodeIndex = i;
+                    scene.add(mesh);
+                    this.links.push(mesh);
+
+                    // Articulated swivel joint connecting segment i and segment i+1
+                    const jointMat = new THREE.MeshPhysicalMaterial({
+                        color: colors[(i + 1) % colors.length],
+                        roughness: matOptions.roughness,
+                        metalness: matOptions.metalness,
+                        clearcoat: matOptions.clearcoat
+                    });
+                    const jointMesh = new THREE.Mesh(jointGeo, jointMat);
+                    jointMesh.castShadow = true;
+                    jointMesh.userData.toy = this;
+                    jointMesh.userData.nodeIndex = i;
+                    scene.add(jointMesh);
+                    this.joints.push(jointMesh);
+                }
+
+                this.draggedNodeIndex = 0;
+                this.dragTarget = new THREE.Vector3();
+                this.syncVisuals();
+            }
+
+            startDrag(worldPoint, nodeIndex = 0) {
+                this.isDragged = true;
+                this.draggedNodeIndex = nodeIndex;
+                this.dragTarget.copy(worldPoint);
+                this.dragTarget.y = Math.max(0.45, worldPoint.y + 0.35);
+            }
+
+            dragTo(worldPoint) {
+                if (!this.isDragged) return;
+                const prev = this.dragTarget.clone();
+                this.dragTarget.set(
+                    THREE.MathUtils.clamp(worldPoint.x, -11, 11),
+                    0.52 + Math.sin(this.twistPhase * 2) * 0.18,
+                    THREE.MathUtils.clamp(worldPoint.z, -9, 9)
+                );
+                const moveDist = prev.distanceTo(this.dragTarget);
+                if (moveDist > 0.02) {
+                    this.twistPhase += moveDist * 2.1;
+                }
+            }
+
+            endDrag() {
+                this.isDragged = false;
+            }
+
+            update(dt) {
+                if (this.spawnPop < 1) {
+                    this.spawnPop = Math.min(1, this.spawnPop + dt * 5.5);
+                }
+
+                // Store previous positions to detect segment velocity & collisions
+                for (let i = 0; i < this.numLinks; i++) {
+                    this.nodes[i].prevPos.copy(this.nodes[i].pos);
+                }
+
+                // 1. Move dragged joint smoothly toward cursor
+                if (this.isDragged) {
+                    const leadNode = this.nodes[this.draggedNodeIndex];
+                    leadNode.pos.lerp(this.dragTarget, Math.min(1, dt * 20));
+                }
+
+                // 2. Rigid closed-loop distance constraints (12 iterations so joints NEVER separate!)
+                const iterations = 12;
+                const targetSpacing = this.chordLength;
+                const minContactDist = this.tubeRadius * 2.15;
+
+                for (let iter = 0; iter < iterations; iter++) {
+                    for (let i = 0; i < this.numLinks; i++) {
+                        const nextIdx = (i + 1) % this.numLinks;
+                        const a = this.nodes[i];
+                        const b = this.nodes[nextIdx];
+
+                        const delta = new THREE.Vector3().subVectors(b.pos, a.pos);
+                        const dist = delta.length() || 0.0001;
+                        const diff = (dist - targetSpacing) / dist;
+
+                        const aPinned = (this.isDragged && i === this.draggedNodeIndex);
+                        const bPinned = (this.isDragged && nextIdx === this.draggedNodeIndex);
+
+                        if (!aPinned && !bPinned) {
+                            a.pos.addScaledVector(delta, diff * 0.5);
+                            b.pos.addScaledVector(delta, -diff * 0.5);
+                        } else if (aPinned && !bPinned) {
+                            b.pos.addScaledVector(delta, -diff);
+                        } else if (!aPinned && bPinned) {
+                            a.pos.addScaledVector(delta, diff);
+                        }
+                    }
+
+                    // 3. Segment-to-segment collision separation (silent)
+                    for (let i = 0; i < this.numLinks; i++) {
+                        for (let j = i + 2; j < this.numLinks; j++) {
+                            if (i === 0 && j === this.numLinks - 1) continue; // Skip adjacent connected joints
+
+                            const ni = this.nodes[i];
+                            const nj = this.nodes[j];
+                            const sep = new THREE.Vector3().subVectors(ni.pos, nj.pos);
+                            const d = sep.length() || 0.0001;
+
+                            if (d < minContactDist) {
+                                const push = ((minContactDist - d) / d) * 0.45;
+                                const iPinned = (this.isDragged && i === this.draggedNodeIndex);
+                                const jPinned = (this.isDragged && j === this.draggedNodeIndex);
+
+                                if (!iPinned) ni.pos.addScaledVector(sep, push);
+                                if (!jPinned) nj.pos.addScaledVector(sep, -push);
+                            }
+                        }
+                    }
+                }
+
+                // 4. Keep segments resting naturally on the studio surface with 3D twist articulation
+                for (let i = 0; i < this.numLinks; i++) {
+                    const n = this.nodes[i];
+                    const waveY = 0.28 + Math.sin(this.twistPhase + i * 0.9) * 0.14;
+                    if (!(this.isDragged && i === this.draggedNodeIndex)) {
+                        n.pos.y = THREE.MathUtils.lerp(n.pos.y, Math.max(0.22, waveY), Math.min(1, dt * 12));
+                    }
+                }
+
+                // Update group center for spawn spacing
+                const center = new THREE.Vector3();
+                for (const n of this.nodes) center.add(n.pos);
+                center.divideScalar(this.numLinks);
+                this.group.position.set(center.x, 0, center.z);
+
+                this.syncVisuals();
+            }
+
+            syncVisuals() {
+                const s = 1 - Math.pow(1 - this.spawnPop, 3);
+                const xAxis = new THREE.Vector3();
+                const yAxis = new THREE.Vector3();
+                const zAxis = new THREE.Vector3();
+                const rotMat = new THREE.Matrix4();
+
+                for (let i = 0; i < this.numLinks; i++) {
+                    const curr = this.nodes[i].pos;
+                    const next = this.nodes[(i + 1) % this.numLinks].pos;
+                    const mid = new THREE.Vector3().addVectors(curr, next).multiplyScalar(0.5);
+
+                    // Position swivel joint sphere directly at node vertex `curr`
+                    const joint = this.joints[i];
+                    joint.position.copy(curr);
+                    joint.scale.setScalar(s);
+
+                    // Align local +X axis strictly from `curr` to `next` so both endpoints touch `curr` and `next`!
+                    xAxis.subVectors(next, curr).normalize();
+
+                    // Roll the elbow arch around the X axis to create authentic 3D Tangle twisting
+                    const twistAngle = (i % 2 === 0 ? 0.65 : -0.65) + Math.sin(this.twistPhase + i * 0.75) * 0.6;
+                    const refUp = new THREE.Vector3(
+                        Math.sin(twistAngle) * 0.6,
+                        Math.cos(twistAngle),
+                        Math.sin(twistAngle) * 0.6
+                    ).normalize();
+
+                    zAxis.crossVectors(xAxis, refUp).normalize();
+                    if (zAxis.lengthSq() < 0.001) {
+                        zAxis.set(0, 0, 1);
+                    }
+                    yAxis.crossVectors(zAxis, xAxis).normalize();
+
+                    rotMat.makeBasis(xAxis, yAxis, zAxis);
+
+                    const mesh = this.links[i];
+                    mesh.position.copy(mid);
+                    mesh.quaternion.setFromRotationMatrix(rotMat);
+                    mesh.scale.setScalar(s);
+                }
+            }
+
+            dispose() {
+                for (const mesh of this.links) {
+                    scene.remove(mesh);
+                }
+                for (const joint of this.joints) {
+                    scene.remove(joint);
+                }
+                scene.remove(this.group);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * INTERACTION, RAYCASTING & SMOOTH CAMERA ORBIT CONTROLLER
+         * ============================================================================
+         */
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4);
+        const planeIntersect = new THREE.Vector3();
+
+        let activeToy = null;
+        let isOrbiting = false;
+        let lastPointerX = 0;
+        let lastPointerY = 0;
+
+        // Spherical camera orbit parameters
+        let camTheta = 0;
+        let camPhi = 0.62;
+        let camRadius = 16.2;
+
+        function updateCameraPosition() {
+            const sinPhi = Math.sin(camPhi);
+            camera.position.x = camRadius * sinPhi * Math.sin(camTheta);
+            camera.position.y = camRadius * Math.cos(camPhi);
+            camera.position.z = camRadius * sinPhi * Math.cos(camTheta);
+            camera.lookAt(0, 0.35, 0);
+        }
+        updateCameraPosition();
+
+        function updatePointerCoords(clientX, clientY) {
+            pointer.x = (clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+        }
+
+        function getAllInteractiveMeshes() {
+            const meshes = [];
+            for (const toy of toys) {
+                if (toy.type === 'tangle') {
+                    meshes.push(...toy.links, ...toy.joints);
+                } else {
+                    toy.group.traverse(child => {
+                        if (child.isMesh && child.userData.toy) {
+                            meshes.push(child);
+                        }
+                    });
+                }
+            }
+            return meshes;
+        }
+
+        function handlePointerDown(e) {
+            audio.unlock();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            lastPointerX = clientX;
+            lastPointerY = clientY;
+
+            updatePointerCoords(clientX, clientY);
+            raycaster.setFromCamera(pointer, camera);
+
+            const hits = raycaster.intersectObjects(getAllInteractiveMeshes(), false);
+            if (hits.length > 0) {
+                const hit = hits[0];
+                const toy = hit.object.userData.toy;
+                activeToy = toy;
+
+                if (toy.type === 'crunchy') {
+                    toy.onPressDown();
+                } else if (toy.type === 'clicky') {
+                    toy.clickSegment(hit.object.userData.segmentIndex || 0);
+                } else if (toy.type === 'tangle') {
+                    raycaster.ray.intersectPlane(dragPlane, planeIntersect);
+                    toy.startDrag(planeIntersect, hit.object.userData.nodeIndex || 0);
+                }
+            } else {
+                // Background drag gently orbits the 3D studio view
+                isOrbiting = true;
+            }
+        }
+
+        function handlePointerMove(e) {
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            if (activeToy && activeToy.type === 'tangle') {
+                updatePointerCoords(clientX, clientY);
+                raycaster.setFromCamera(pointer, camera);
+                if (raycaster.ray.intersectPlane(dragPlane, planeIntersect)) {
+                    activeToy.dragTo(planeIntersect);
+                }
+            } else if (isOrbiting) {
+                const dx = clientX - lastPointerX;
+                const dy = clientY - lastPointerY;
+                camTheta -= dx * 0.0065;
+                camPhi = THREE.MathUtils.clamp(camPhi - dy * 0.0055, 0.28, 1.18);
+                updateCameraPosition();
+            } else {
+                // Subtle cursor hover feedback
+                updatePointerCoords(clientX, clientY);
+                raycaster.setFromCamera(pointer, camera);
+                const hits = raycaster.intersectObjects(getAllInteractiveMeshes(), false);
+                document.body.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+            }
+
+            lastPointerX = clientX;
+            lastPointerY = clientY;
+        }
+
+        function handlePointerUp() {
+            if (activeToy) {
+                if (activeToy.type === 'crunchy') {
+                    activeToy.onPressUp();
+                } else if (activeToy.type === 'tangle') {
+                    activeToy.endDrag();
+                }
+                activeToy = null;
+            }
+            isOrbiting = false;
+        }
+
+        // Zoom with mouse wheel
+        renderer.domElement.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            camRadius = THREE.MathUtils.clamp(camRadius + e.deltaY * 0.01, 8.5, 25);
+            updateCameraPosition();
+        }, { passive: false });
+
+        renderer.domElement.addEventListener('mousedown', handlePointerDown);
+        window.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        renderer.domElement.addEventListener('touchstart', handlePointerDown, { passive: false });
+        window.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+
+        /**
+         * ============================================================================
+         * UI BUTTONS & SINGLE-TOY REPLACEMENT CONTROLS
+         * ============================================================================
+         */
+        const statusText = document.getElementById('status-text');
+        const tipBanner = document.getElementById('interaction-tip');
+
+        function replaceToyOfType(type, newToy) {
+            for (let i = toys.length - 1; i >= 0; i--) {
+                if (toys[i].type === type) {
+                    if (activeToy === toys[i]) {
+                        activeToy = null;
+                    }
+                    toys[i].dispose();
+                    toys.splice(i, 1);
+                }
+            }
+            toys.push(newToy);
+        }
+
+        function updateCounterUI(latestLabel) {
+            statusText.textContent = `${latestLabel} • Press buttons again to swap colors & shapes!`;
+        }
+
+        document.getElementById('btn-crunchy').addEventListener('click', () => {
+            audio.playSpawnPop(1.05);
+            crunchyVariantIdx++;
+            const ball = new CrunchyBallToy(SLOT_POSITIONS.crunchy, crunchyVariantIdx);
+            replaceToyOfType('crunchy', ball);
+            updateCounterUI(`New ${ball.variantName} Crunchy Ball`);
+        });
+
+        document.getElementById('btn-clicky').addEventListener('click', () => {
+            audio.playSpawnPop(0.92);
+            clickyVariantIdx++;
+            const clicker = new ClickyFidgetToy(SLOT_POSITIONS.clicky, clickyVariantIdx);
+            replaceToyOfType('clicky', clicker);
+            updateCounterUI(`Swapped to ${clicker.variantName}`);
+        });
+
+        document.getElementById('btn-tangle').addEventListener('click', () => {
+            audio.playSpawnPop(1.18);
+            tangleVariantIdx++;
+            const tangle = new TangleFidgetToy(SLOT_POSITIONS.tangle, tangleVariantIdx);
+            replaceToyOfType('tangle', tangle);
+            updateCounterUI(`New ${tangle.variantName} Tangle`);
+        });
+
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            for (const toy of toys) {
+                toy.dispose();
+            }
+            toys.length = 0;
+            activeToy = null;
+            statusText.textContent = 'Playground cleared • Tap a button below to spawn toys!';
+            tipBanner.style.opacity = '1';
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            const isOn = audio.toggle();
+            document.getElementById('sound-icon').textContent = isOn ? '🔊' : '🔇';
+            document.querySelector('#btn-sound span:last-child').textContent = isOn ? 'ASMR On' : 'Muted';
+        });
+
+        // Responsive Resize Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        /**
+         * ============================================================================
+         * MAIN ANIMATION LOOP & INITIAL STARTER TRIO
+         * ============================================================================
+         */
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            for (let i = 0; i < toys.length; i++) {
+                toys[i].update(dt);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function () {
+            // Spawn one of each fidget toy nicely arranged on startup so the playground is immediately playable!
+            toys.push(new CrunchyBallToy(SLOT_POSITIONS.crunchy, crunchyVariantIdx));
+            toys.push(new ClickyFidgetToy(SLOT_POSITIONS.clicky, clickyVariantIdx));
+            toys.push(new TangleFidgetToy(SLOT_POSITIONS.tangle, tangleVariantIdx));
+            updateCounterUI('Ready to fidget!');
+
+            lastTime = performance.now();
+            animate(lastTime);
+        };
+    </script>
+</body>
+</html>
